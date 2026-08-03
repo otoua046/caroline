@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+.next/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+deploy/local/
+runtime/local/

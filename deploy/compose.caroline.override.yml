@@ -1,0 +1,11 @@
+# Apply alongside the existing /home/sam/caroline/docker-compose.yml; do not replace it.
+services:
+  caroline:
+    networks:
+      - default
+      - caroline-internal
+
+networks:
+  caroline-internal:
+    external: true
+    name: caroline-internal
