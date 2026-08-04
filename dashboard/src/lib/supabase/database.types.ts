@@ -21,6 +21,7 @@ export type Database = {
     }
     Functions: {
       accept_invitation: { Args: { p_invitation_token: string }; Returns: Json }
+      accept_invitation_by_id: { Args: { p_invitation_id: string }; Returns: Json }
       authorize_chat_context: {
         Args: { p_document_id?: string; p_matter_id?: string; p_organization_id?: string }
         Returns: Json
@@ -2854,6 +2855,10 @@ export type Database = {
     Functions: {
       accept_invitation_for_current_user: {
         Args: { p_invitation_token: string }
+        Returns: Json
+      }
+      accept_invitation_for_current_user_by_id: {
+        Args: { p_invitation_id: string }
         Returns: Json
       }
       access_managed_record_organization: {

@@ -32,7 +32,7 @@ export function safeError(message: string) {
   return message.length > 180 ? 'The request could not be completed.' : message
 }
 
-export async function readBoundedJson(request: Request, limit: number): Promise<unknown> {
+async function readBoundedBody(request: Request, limit: number) {
   const declared = Number(request.headers.get('content-length') ?? '0')
   if (!Number.isFinite(declared) || declared > limit) throw new Error('body_too_large')
   const reader = request.body?.getReader()
@@ -40,5 +40,16 @@ export async function readBoundedJson(request: Request, limit: number): Promise<
   let total = 0; const chunks: Uint8Array[] = []
   while (true) { const result = await reader.read(); if (result.done) break; total += result.value.byteLength; if (total > limit) { await reader.cancel(); throw new Error('body_too_large') }; chunks.push(result.value) }
   const combined = new Uint8Array(total); let offset = 0; for (const chunk of chunks) { combined.set(chunk, offset); offset += chunk.byteLength }
-  return JSON.parse(new TextDecoder().decode(combined))
+  return new TextDecoder().decode(combined)
+}
+
+export async function readBoundedJson(request: Request, limit: number): Promise<unknown> {
+  return JSON.parse(await readBoundedBody(request, limit))
+}
+
+/** HTML auth forms are deliberately URL-encoded and size-bounded before parsing. */
+export async function readBoundedForm(request: Request, limit: number) {
+  const contentType = request.headers.get('content-type') ?? ''
+  if (!contentType.startsWith('application/x-www-form-urlencoded')) throw new Error('invalid_body')
+  return new URLSearchParams(await readBoundedBody(request, limit))
 }

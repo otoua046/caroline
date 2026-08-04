@@ -15,10 +15,13 @@ export function createAdminClient() {
   })
 }
 
-/** A standalone publishable-key client for server-triggered existing-user magic links. */
-export function createInvitationOtpClient() {
+/** A non-persistent implicit-flow client for all server-triggered email links. */
+export function createEmailLinkClient() {
   if (!env.supabaseUrl || !env.supabasePublishableKey) return null
   return createClient<Database>(env.supabaseUrl, env.supabasePublishableKey, {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false, flowType: 'implicit' },
   })
 }
+
+/** @deprecated Compatibility alias for invitation delivery callers. */
+export const createInvitationOtpClient = createEmailLinkClient

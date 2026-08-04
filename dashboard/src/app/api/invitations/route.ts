@@ -22,9 +22,10 @@ export async function POST(request: NextRequest) {
     const invitation = preparedInvitation.safeParse(prepared.data)
     if (!invitation.success) return NextResponse.json({ error: 'The invitation record could not be created.' }, { status: 400 })
     if (!invitation.data.should_send) return NextResponse.json(invitationAcceptedResponse())
-    const callback = new URL('/auth/callback', env.appUrl ?? request.url); callback.searchParams.set('invitation_token', token)
+    const callback = new URL('/auth/callback', env.appUrl ?? request.url); callback.searchParams.set('invitation_id', invitation.data.invitation_id)
+    const setupPasswordCallback = new URL(callback); setupPasswordCallback.searchParams.set('setup_password', '1')
     const admin = createAdminClient()
-    if (!admin || !await deliverInvitationEmail(admin, createInvitationOtpClient, body.email, callback.toString())) {
+    if (!admin || !await deliverInvitationEmail(admin, createInvitationOtpClient, body.email, { newUser: setupPasswordCallback.toString(), existingUser: callback.toString() })) {
       const cleanedUp = await revokeUndeliveredInvitation(() => dashboardApi.rpc('mark_invitation_delivery_failed', { p_invitation_id: invitation.data.invitation_id }))
       if (!cleanedUp) return NextResponse.json({ error: 'The invitation email could not be sent. The pending record expires automatically.' }, { status: 502 })
       return NextResponse.json({ error: 'The invitation email could not be sent. The pending record expires automatically.' }, { status: 502 })

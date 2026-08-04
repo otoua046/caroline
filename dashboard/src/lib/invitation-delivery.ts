@@ -13,16 +13,17 @@ export type InvitationCleanupResult = { error: unknown | null }
 const existingUserCodes = new Set(['email_exists', 'user_already_exists'])
 
 /**
- * The Admin API creates a new invitation; only its documented existing-user code
- * uses a publishable-key magic link. Other failures remain indistinguishable.
+ * The Admin API creates a new invitation with the password-setup callback; only
+ * its documented existing-user code uses a publishable-key magic link callback.
+ * Other failures remain indistinguishable.
  */
-export async function deliverInvitationEmail(admin: InvitationAdminClient, createOtpClient: () => InvitationOtpClient | null, email: string, callback: string) {
-  const invited = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: callback })
+export async function deliverInvitationEmail(admin: InvitationAdminClient, createOtpClient: () => InvitationOtpClient | null, email: string, callbacks: { newUser: string; existingUser: string }) {
+  const invited = await admin.auth.admin.inviteUserByEmail(email, { redirectTo: callbacks.newUser })
   if (!invited.error) return true
   if (!existingUserCodes.has(invited.error.code ?? '')) return false
   const otp = createOtpClient()
   if (!otp) return false
-  const magicLink = await otp.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: callback } })
+  const magicLink = await otp.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: callbacks.existingUser } })
   return !magicLink.error
 }
 

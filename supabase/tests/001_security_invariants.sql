@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(14);
 
 select results_eq(
   $$ select count(*)::bigint from pg_tables where schemaname = 'legal_ops' and rowsecurity $$,
@@ -16,7 +16,7 @@ select is(
   'dashboard API exposes no security-definer function'
 );
 select is(
-  (select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'legal_ops' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')), 20,
+  (select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'legal_ops' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')), 21,
   'only deliberately granted private authorization, bootstrap, and access-management helpers are executable by authenticated'
 );
 select is(
@@ -50,6 +50,16 @@ select ok(
 select ok(
   position('pg_advisory_xact_lock' in (select prosrc from pg_proc where oid = 'dashboard_api.prepare_invitation(uuid,text,text,text,timestamp with time zone)'::regprocedure)) > 0,
   'invitation preparation serializes concurrent organization/email delivery attempts'
+);
+select ok(
+  has_function_privilege('authenticated', 'legal_ops.accept_invitation_for_current_user_by_id(uuid)'::regprocedure, 'execute')
+  and not has_function_privilege('anon', 'legal_ops.accept_invitation_for_current_user_by_id(uuid)'::regprocedure, 'execute'),
+  'ID-based private invitation acceptance is authenticated-only'
+);
+select ok(
+  has_function_privilege('authenticated', 'dashboard_api.accept_invitation_by_id(uuid)'::regprocedure, 'execute')
+  and not has_function_privilege('anon', 'dashboard_api.accept_invitation_by_id(uuid)'::regprocedure, 'execute'),
+  'ID-based dashboard invitation wrapper is authenticated-only'
 );
 
 select * from finish();

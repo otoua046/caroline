@@ -4,7 +4,7 @@ async function authenticate(page: import('@playwright/test').Page) {
   await page.context().addCookies([{ name: 'caroline_test_user', value: '1', url: 'http://127.0.0.1:3100' }])
 }
 
-test('protected routes reject unauthenticated users and login callback presents error', async ({ page }) => {
+test('protected routes reject unauthenticated users and callback failures return to login', async ({ page }) => {
   await page.goto('/overview')
   await expect(page).toHaveURL(/\/login\?error=auth_required/)
   await page.goto('/auth/callback')

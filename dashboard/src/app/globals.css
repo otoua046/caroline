@@ -131,6 +131,28 @@ html, body { min-height:100%; }
 .queue-tab.active { border-color:var(--teal-strong); background:var(--teal-strong); color:var(--on-accent); }
 .mobile-bar { background:var(--surface); }
 
+/* Authentication keeps the Caroline navy entrance while using the shared theme tokens. */
+.auth-page { display:grid; min-height:100vh; place-items:center; padding:20px; background:#061525; }
+.auth-card { width:min(100%,460px); }
+.auth-card-head { padding-bottom:12px; }
+.auth-brand { color:var(--navy-ink); font-size:20px; }
+.auth-card-body { padding-bottom:28px; }
+.auth-card-body h1 { margin:0 0 8px; font-size:29px; letter-spacing:-.04em; }
+.auth-copy { margin:0; color:var(--muted); }
+.auth-form { display:grid; gap:14px; margin-top:18px; }
+.auth-form .form-actions { margin-top:2px; }
+.auth-submit { width:100%; }
+.auth-link-row { display:flex; justify-content:flex-end; margin-top:-5px; }
+.auth-link-row a,.auth-back { color:var(--teal); font-weight:650; }
+.auth-fallback { margin-top:24px; border-top:1px solid var(--line); padding-top:17px; }
+.auth-fallback summary { cursor:pointer; color:var(--navy-ink); font-weight:650; }
+.auth-fallback p { margin:10px 0 0; color:var(--muted); }
+.auth-back { display:inline-flex; align-items:center; gap:7px; margin-top:22px; }
+.auth-callback-status { padding:18px 0 10px; text-align:center; }
+.auth-callback-status h1 { margin:0 0 8px; font-size:29px; letter-spacing:-.04em; }
+.auth-callback-status p { margin:0; color:var(--muted); }
+@media (max-width: 380px) { .auth-page { padding:12px; }.auth-card-head,.auth-card-body { padding-inline:16px; }.auth-card-body h1 { font-size:26px; } }
+
 /* Chat is an open work surface, not another dashboard card. */
 .chat-page { height:calc(100vh - 94px); min-height:650px; overflow:hidden; padding:0; }
 .matter-chat-page { max-width:none; }
