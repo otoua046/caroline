@@ -1,5 +1,5 @@
 begin;
-select plan(11);
+select plan(12);
 
 select results_eq(
   $$ select count(*)::bigint from pg_tables where schemaname = 'legal_ops' and rowsecurity $$,
@@ -16,7 +16,7 @@ select is(
   'dashboard API exposes no security-definer function'
 );
 select is(
-  (select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'legal_ops' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')), 19,
+  (select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'legal_ops' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')), 20,
   'only deliberately granted private authorization, bootstrap, and access-management helpers are executable by authenticated'
 );
 select is(
@@ -42,6 +42,10 @@ select ok(
 select ok(
   position('p_status in (''suspended'', ''revoked'')' in (select prosrc from pg_proc where oid = 'dashboard_api.update_membership(uuid,text,text)'::regprocedure)) > 0,
   'suspension and revocation share pending-invitation invalidation'
+);
+select ok(
+  position('cannot remove the last active membership manager' in (select prosrc from pg_proc where oid = 'dashboard_api.update_membership(uuid,text,text)'::regprocedure)) > 0,
+  'membership changes retain at least one active role with member-management permission'
 );
 select ok(
   position('pg_advisory_xact_lock' in (select prosrc from pg_proc where oid = 'dashboard_api.prepare_invitation(uuid,text,text,text,timestamp with time zone)'::regprocedure)) > 0,

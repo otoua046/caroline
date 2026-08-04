@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
     }
     if (result.error) {
       const message = 'message' in result.error ? result.error.message : ''
-      if (body.action === 'update_membership' && message.includes('last active owner')) return NextResponse.json({ error: 'Invite another owner before changing the last active owner role.' }, { status: 409 })
+      if (body.action === 'update_membership' && (message.includes('last active owner') || message.includes('last active membership manager'))) return NextResponse.json({ error: 'Keep at least one active Owner or Administrator in the workspace.' }, { status: 409 })
       if (body.action === 'update_membership' && message.includes('your own membership')) return NextResponse.json({ error: 'You cannot suspend or revoke your own membership.' }, { status: 409 })
       return NextResponse.json({ error: 'The request could not be completed.' }, { status: 400 })
     }

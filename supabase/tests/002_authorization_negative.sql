@@ -1,5 +1,5 @@
 begin;
-select plan(175);
+select plan(178);
 
 -- Test identities are real auth rows, so the actor mapping FK is exercised.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -19,11 +19,19 @@ insert into legal_ops.actors (id, auth_user_id) values
  ('30000000-0000-0000-0000-000000000003','33333333-3333-3333-3333-333333333333'),
  ('40000000-0000-0000-0000-000000000004','44444444-4444-4444-4444-444444444444'),
  ('50000000-0000-0000-0000-000000000005','55555555-5555-5555-5555-555555555555');
-update legal_ops.actors set display_name = case id
-  when '10000000-0000-0000-0000-000000000001'::uuid then 'Owner Lawyer'
-  when '20000000-0000-0000-0000-000000000002'::uuid then 'Limited Lawyer'
-  else display_name
-end;
+update legal_ops.actors
+set display_name = case id
+      when '10000000-0000-0000-0000-000000000001'::uuid then 'Owner Lawyer'
+      when '20000000-0000-0000-0000-000000000002'::uuid then 'Limited Lawyer'
+      else display_name
+    end,
+    email = case id
+      when '10000000-0000-0000-0000-000000000001'::uuid then 'owner.test@example.invalid'
+      when '20000000-0000-0000-0000-000000000002'::uuid then 'limited.test@example.invalid'
+      when '30000000-0000-0000-0000-000000000003'::uuid then 'client.test@example.invalid'
+      when '40000000-0000-0000-0000-000000000004'::uuid then 'other-org.test@example.invalid'
+      when '50000000-0000-0000-0000-000000000005'::uuid then 'intake.test@example.invalid'
+    end;
 insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '11000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '10000000-0000-0000-0000-000000000001', id from legal_ops.roles where slug = 'owner-managing-lawyer';
 insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '22000000-0000-0000-0000-000000000002', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '20000000-0000-0000-0000-000000000002', id from legal_ops.roles where slug = 'lawyer';
 insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '33000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '30000000-0000-0000-0000-000000000003', id from legal_ops.roles where slug = 'client-reserved';
@@ -150,7 +158,7 @@ select lives_ok($$ select dashboard_api.get_user_consultations() $$, 'owner can 
 select is(jsonb_array_length(dashboard_api.get_user_organizations()), 2, 'multi-organization user receives an explicit active organization selector');
 select is((dashboard_api.authorize_chat_context(null, 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb')->>'organization_id')::uuid, 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid, 'organization-level chat context uses the explicit selected organization');
 select lives_ok($$ select dashboard_api.map_dashboard_session('explicit-org-session', null, 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, 'explicit organization-level session is mapped without ambiguity');
-select throws_ok($$ select dashboard_api.authorize_chat_context('aaaaaaaa-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, '22023', 'organization does not match matter', 'chat context rejects a supplied organization that mismatches the matter');
+select throws_ok($$ select dashboard_api.authorize_chat_context('aaaaaaaa-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, '22023', 'organization does not match selected context', 'chat context rejects a supplied organization that mismatches the matter');
 select throws_ok($$ select dashboard_api.map_dashboard_session('mismatched-org-session', 'aaaaaaaa-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, '22023', 'organization does not match matter', 'session mapping rejects a supplied organization that mismatches the matter');
 create temporary table created_via_dashboard (client_id uuid not null, matter_id uuid);
 select lives_ok($$ insert into created_via_dashboard (client_id) select dashboard_api.create_client('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'RLS create client', 'rls-create-client@example.invalid') $$, 'owner can create a client despite the new row not yet satisfying the client read policy');
@@ -225,10 +233,13 @@ select lives_ok($$ select dashboard_api.get_audit_timeline('aaaaaaaa-0000-0000-0
 select is(jsonb_array_length(dashboard_api.get_users_and_access()), 4, 'membership manager receives only authorized organization users and grants');
 select lives_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '20000000-0000-0000-0000-000000000002' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'lawyer', 'active') $$, 'membership manager can set role and active status');
 select throws_ok($$ select dashboard_api.update_membership('40000000-0000-0000-0000-000000000004', 'lawyer', 'suspended') $$, '42501', 'not authorized', 'membership manager cannot change a cross-organization membership');
-select throws_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '10000000-0000-0000-0000-000000000001' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'owner-managing-lawyer', 'suspended') $$, '42501', 'cannot remove or demote the last active owner', 'last active owner cannot be suspended');
+select throws_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '10000000-0000-0000-0000-000000000001' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'owner-managing-lawyer', 'suspended') $$, '42501', 'cannot remove the last active membership manager', 'last active membership manager cannot be suspended');
 select lives_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '20000000-0000-0000-0000-000000000002' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'owner-managing-lawyer', 'active') $$, 'membership manager can add a second active owner');
 select throws_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '10000000-0000-0000-0000-000000000001' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'owner-managing-lawyer', 'suspended') $$, '42501', 'cannot suspend or revoke your own membership', 'membership manager cannot suspend their own membership');
 select lives_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '20000000-0000-0000-0000-000000000002' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'lawyer', 'active') $$, 'membership manager can demote another owner while retaining one active owner');
+select lives_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '10000000-0000-0000-0000-000000000001' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'administrator', 'active') $$, 'sole membership manager can change from Owner to Administrator');
+select is((select r.slug from legal_ops.organization_memberships m join legal_ops.roles r on r.id = m.role_id where m.actor_id = '10000000-0000-0000-0000-000000000001' and m.organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'administrator', 'Administrator role is persisted for the sole membership manager');
+select lives_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '10000000-0000-0000-0000-000000000001' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'owner-managing-lawyer', 'active') $$, 'sole membership manager can change back from Administrator to Owner');
 select lives_ok($$ select dashboard_api.set_client_access('aaaaaaaa-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'read') $$, 'membership manager can grant client access to an active organization member');
 select throws_ok($$ select dashboard_api.set_client_access('aaaaaaaa-0000-0000-0000-000000000001', '40000000-0000-0000-0000-000000000004', 'read') $$, '22023', 'invalid client access target', 'client access target must belong to the same organization');
 select throws_ok($$ select dashboard_api.set_client_access('bbbbbbbb-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'read') $$, '42501', 'not authorized', 'membership manager cannot grant cross-organization client access');

@@ -46,6 +46,17 @@ test('empty dashboard pages and navigation work at desktop and mobile sizes', as
       await expect(page.locator('.sidebar')).toHaveCSS('background-color', 'rgb(6, 21, 37)')
     }
   }
+  await page.goto('/users')
+  const roleSelect = page.locator('.table select[name="role_slug"]').first()
+  await expect(roleSelect).toBeEnabled()
+  await expect(roleSelect.locator('option[value="administrator"]')).toBeEnabled()
+  await expect(roleSelect.locator('option[value="lawyer"]')).toHaveAttribute('disabled', '')
+  let membershipMutation: unknown
+  await page.route('**/api/mutations', async (route) => { membershipMutation = route.request().postDataJSON(); await route.fulfill({ status: 200, contentType: 'application/json', body: '{"data":null}' }) })
+  await roleSelect.selectOption('administrator')
+  await page.locator('.table').getByRole('button', { name: 'Save role' }).click()
+  await expect(page.getByText('Membership updated.')).toBeVisible()
+  expect(membershipMutation).toEqual({ action: 'update_membership', payload: { membership_id: '66666666-6666-4666-8666-666666666666', role_slug: 'administrator', status: 'active' } })
   await page.goto('/integrations'); await expect(page.getByText('Not configured', { exact: true })).toHaveCount(6)
   await page.goto('/chat')
   const sidebarAccount = page.locator('.sidebar .staff-menu')
