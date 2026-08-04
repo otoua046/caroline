@@ -1,6 +1,6 @@
 # Deployment
 
-This repository does not mutate production. Review `env.example`, build dashboard images off-VPS, and use an immutable tag:
+Production changes happen only through explicit deployment commands. Review `env.example`, build dashboard images off-VPS, and use an immutable tag:
 
 ```sh
 deploy/scripts/deploy-dashboard-image.sh --image-tag caroline-dashboard:BUILD_IDENTIFIER --public-supabase-url PENDING --public-supabase-key PENDING --public-app-url https://dashboard.caroline.itsai.solutions --dry-run
@@ -16,7 +16,7 @@ Before any change, scripts stage a timestamped release, use `cp -a` where live f
 
 ## Known limitations and manual steps
 
-The hosted Supabase project has not yet received the checked-in migration. Before deployment, an authorized operator must review and apply the hosted migration **and** `supabase/seeds/001_reference_data.sql`, confirm the standard `public` and `graphql_public` schemas remain exposed alongside the application `dashboard_api` schema, and keep `legal_ops` unexposed; then regenerate types and run the linked migration/lint/advisor checks. The first real owner is also a manual operator bootstrap after that person's Auth account exists; browser users cannot self-bootstrap.
+The hosted Supabase project already contains the foundation migration and `supabase/seeds/001_reference_data.sql`, with the standard `public` and `graphql_public` schemas exposed alongside the application `dashboard_api` schema while `legal_ops` remains unexposed. The only new database change in this release is `supabase/migrations/20260804043121_fix_create_client_matter_rls_returning.sql`; verify hosted migration history includes it, regenerate hosted types, and run the linked migration/lint/advisor checks before considering the release complete. The first real owner remains a manual operator bootstrap after that person's Auth account exists; browser users cannot self-bootstrap.
 
 Place server-only dashboard settings in the VPS mode-0600 `.env`; `SUPABASE_SECRET_KEY` remains server-only for the Admin invite path and service-only chat audit writer. The existing-user invitation magic-link fallback uses a separate, non-persisting publishable-key server client, so it does not alter the inviter's session or expose account existence. No secret belongs in a `NEXT_PUBLIC_*` variable.
 

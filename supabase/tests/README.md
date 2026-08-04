@@ -8,10 +8,15 @@ of non-invoker dashboard views. The authorization test exercises cross-org,
 ungranted-staff, internal-note, document-object, unauthorized-chat, and actor
 spoofing denials.
 
-Before applying to project `vownlsxebcyjhfvxetgq`, an operator must add only
-`dashboard_api` (never `legal_ops`) to the Data API exposed-schema setting.
-New-table auto-exposure is disabled by the generated config, and migration SQL
-grants only the exact authenticated privileges required by the RPCs/RLS layer.
+Project `vownlsxebcyjhfvxetgq` already has the foundation migration, reference
+seed, and exposed-schema configuration. The only database change introduced by
+this release is
+`supabase/migrations/20260804043121_fix_create_client_matter_rls_returning.sql`;
+the release gate is to verify that hosted migration history includes it. The
+Data API exposes `dashboard_api` alongside the standard `public` and
+`graphql_public` schemas, never `legal_ops`. New-table auto-exposure is disabled
+by the generated config, and migration SQL grants only the exact authenticated
+privileges required by the RPCs/RLS layer.
 
 After a real authenticated owner exists, a database operator may run, through a
 non-Data-API SQL connection: `select legal_ops.bootstrap_initial_owner('<auth-user-uuid>', 'mandall-immigration');`.
@@ -29,5 +34,5 @@ Invitation creators submit a high-entropy token to `prepare_invitation`; only it
 SHA-256 hash is persisted and only a newly prepared record is delivered. A failed
 delivery is revoked through `mark_invitation_delivery_failed`. `accept_invitation`
 derives the user and email from the Auth JWT and atomically links the actor/membership. Generate committed
-TypeScript database types only after this migration is applied to the target
+TypeScript database types only after the checked-in migrations are applied to the target
 project (or from a faithful local database); no hand-maintained types are used.

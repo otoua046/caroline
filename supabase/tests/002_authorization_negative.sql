@@ -1,5 +1,5 @@
 begin;
-select plan(143);
+select plan(151);
 
 -- Test identities are real auth rows, so the actor mapping FK is exercised.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -83,6 +83,8 @@ set local request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 select is((select count(*)::integer from legal_ops.notes), 0, 'client-granted actor cannot read internal notes');
 select is((dashboard_api.get_matter_workspace('aaaaaaaa-0000-0000-0000-000000000002')->'notes'), '[]'::jsonb, 'client workspace never includes internal notes');
 select is(jsonb_array_length(dashboard_api.get_user_documents()), 1, 'authorized client can list only its document metadata');
+select throws_ok($$ select dashboard_api.create_client('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Unauthorized client', null) $$, '42501', 'not authorized', 'client actor cannot create a client');
+select throws_ok($$ select dashboard_api.create_matter('aaaaaaaa-0000-0000-0000-000000000001', 'UNAUTHORIZED-1', 'Unauthorized matter', 'aaaaaaaa-0000-0000-0000-000000000010') $$, '42501', 'not authorized', 'client actor cannot create a matter');
 select is((dashboard_api.get_user_matters()->0->'assigned_staff'), '[]'::jsonb, 'client matter list does not disclose assigned staff');
 select is(legal_ops.document_object_authorized('matter-documents', 'organizations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/clients/aaaaaaaa-0000-0000-0000-000000000001/matters/aaaaaaaa-0000-0000-0000-000000000002/passport/aaaaaaaa-0000-0000-0000-000000000003-passport.pdf'), false, 'pending document objects cannot be selected or signed');
 select is((select count(*)::integer from storage.objects where bucket_id = 'matter-documents'), 0, 'authorized reader cannot select a pending object');
@@ -147,6 +149,13 @@ select is((dashboard_api.authorize_chat_context(null, 'bbbbbbbb-bbbb-bbbb-bbbb-b
 select lives_ok($$ select dashboard_api.map_dashboard_session('explicit-org-session', null, 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, 'explicit organization-level session is mapped without ambiguity');
 select throws_ok($$ select dashboard_api.authorize_chat_context('aaaaaaaa-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, '22023', 'organization does not match matter', 'chat context rejects a supplied organization that mismatches the matter');
 select throws_ok($$ select dashboard_api.map_dashboard_session('mismatched-org-session', 'aaaaaaaa-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, '22023', 'organization does not match matter', 'session mapping rejects a supplied organization that mismatches the matter');
+create temporary table created_via_dashboard (client_id uuid not null, matter_id uuid);
+select lives_ok($$ insert into created_via_dashboard (client_id) select dashboard_api.create_client('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'RLS create client', 'rls-create-client@example.invalid') $$, 'owner can create a client despite the new row not yet satisfying the client read policy');
+select is((select count(*)::integer from legal_ops.clients c join created_via_dashboard created on created.client_id = c.id where c.organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and c.display_name = 'RLS create client'), 1, 'create_client returns the persisted client id');
+select is((select count(*)::integer from legal_ops.client_access ca join created_via_dashboard created on created.client_id = ca.client_id where ca.actor_id = '10000000-0000-0000-0000-000000000001' and ca.access_level = 'manage'), 1, 'create_client grants the creator manage access before returning');
+select lives_ok($$ update created_via_dashboard set matter_id = dashboard_api.create_matter(client_id, 'RLS-CREATE-1', 'RLS create matter', 'aaaaaaaa-0000-0000-0000-000000000010') $$, 'owner can create a matter despite the new row not yet satisfying the matter read policy');
+select is((select count(*)::integer from legal_ops.matters m join created_via_dashboard created on created.matter_id = m.id where m.client_id = created.client_id and m.reference_number = 'RLS-CREATE-1'), 1, 'create_matter returns the persisted matter id');
+select is((select count(*)::integer from legal_ops.matter_access ma join created_via_dashboard created on created.matter_id = ma.matter_id where ma.actor_id = '10000000-0000-0000-0000-000000000001' and ma.access_level = 'manage'), 1, 'create_matter grants the creator manage access before returning');
 select lives_ok($$ select dashboard_api.get_user_documents() $$, 'owner can execute document metadata list');
 select lives_ok($$ select dashboard_api.get_users_and_access() $$, 'owner can execute users and access list');
 select lives_ok($$ select dashboard_api.get_client_workspace('aaaaaaaa-0000-0000-0000-000000000001') $$, 'owner can execute enriched client workspace');
