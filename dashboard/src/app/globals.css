@@ -12,7 +12,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .shell { min-height:100vh; display:grid; grid-template-columns:276px minmax(0,1fr); }
 .sidebar { position:sticky; top:0; height:100vh; display:flex; flex-direction:column; background:var(--sidebar); border-right:1px solid var(--line); padding:26px 12px 16px; }
 .brand { display:flex; align-items:center; gap:11px; padding:0 12px 25px; font-size:17px; font-weight:700; letter-spacing:-.03em; }
-.brand-mark { display:grid; width:34px; height:34px; place-items:center; border-radius:4px; background:var(--navy); color:#fff; font-size:16px; font-weight:700; }
+.brand-mark { display:block; width:34px; height:34px; flex:0 0 34px; object-fit:contain; }
 .nav { display:grid; gap:3px; }
 .nav-link { display:flex; align-items:center; gap:16px; border-radius:4px; padding:13px 15px; color:var(--navy-ink); font-weight:500; }
 .nav-link:hover { background:#eef3f8; }.nav-link.active { background:var(--navy); color:#fff; font-weight:650; }.nav-link.chat { color:var(--teal); }.nav-link.active.chat { color:#fff; }
