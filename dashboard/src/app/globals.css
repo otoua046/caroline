@@ -68,6 +68,7 @@ html, body { min-height:100%; }
 .nav-link.active { position:relative; background:var(--sidebar-ink); color:var(--sidebar); font-weight:680; }
 .nav-link.active::before { position:absolute; content:""; inset:8px auto 8px -12px; width:3px; border-radius:0 3px 3px 0; background:var(--sidebar-ink); }
 .nav-link.chat { color:var(--sidebar-ink); }
+.nav-link.active.chat { color:var(--sidebar); }
 .staff-menu { position:relative; margin-top:auto; }
 .staff-menu > summary { list-style:none; }
 .staff-menu > summary::-webkit-details-marker { display:none; }
@@ -162,7 +163,7 @@ html, body { min-height:100%; }
 .chat-compose { position:relative; width:min(980px,calc(100% - 48px)); align-self:center; border:1px solid var(--teal); border-radius:18px; padding:8px 62px 8px 16px; background:var(--surface); box-shadow:0 10px 35px rgba(0,0,0,.08); }
 .chat-compose:focus-within { box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 18%,transparent),0 10px 35px rgba(0,0,0,.08); }
 .chat-compose textarea { width:100%; min-height:54px; max-height:160px; border:0; padding:14px 6px; background:transparent; color:var(--navy-ink); outline:0; resize:none; }
-.send-button { position:absolute; right:8px; bottom:8px; display:grid; width:46px; height:46px; place-items:center; border:0; border-radius:13px; background:var(--teal-strong); color:var(--on-accent); }
+.send-button { position:absolute; top:50%; right:8px; display:grid; width:46px; height:46px; place-items:center; border:0; border-radius:13px; background:var(--teal-strong); color:var(--on-accent); transform:translateY(-50%); }
 .chat-disclaimer { display:flex; width:min(980px,calc(100% - 48px)); align-self:center; align-items:center; gap:7px; margin:10px 0 18px; color:var(--muted); font-size:11px; }
 .chat-error { width:min(980px,100%); }
 

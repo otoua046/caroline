@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, KeyboardEvent, useMemo, useState } from 'react'
 import { BriefcaseBusiness, FileText, FolderOpen, LockKeyhole, Plus, Send, Sparkles } from 'lucide-react'
 import { HermesSseParser } from '@/lib/sse'
 
@@ -49,6 +49,11 @@ export function ChatPanel({ matterId, organizations = [], matters = [], document
 
   function selectOrganization(value: string) { setOrganizationId(value); setSelectedMatterId(''); setDocumentId('') }
   function selectMatter(value: string) { setSelectedMatterId(value); setDocumentId(''); const matter = matters.find((item) => item.id === value); if (matter?.organization_id) setOrganizationId(matter.organization_id) }
+  function handleComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+    event.preventDefault()
+    event.currentTarget.form?.requestSubmit()
+  }
 
   return <section className="caroline-chat">
     <h2 className="sr-only">Chat with Caroline</h2>
@@ -62,7 +67,7 @@ export function ChatPanel({ matterId, organizations = [], matters = [], document
       {messages.length ? messages.map((message) => <article key={message.id} className={`message ${message.role}`}><span className={`message-avatar ${message.role}`}>{message.role === 'assistant' ? <Sparkles size={19} /> : userName.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase()}</span><div><header><strong>{message.role === 'assistant' ? 'Caroline' : userName}</strong></header><p>{message.content || 'Caroline is thinking…'}</p></div></article>) : <div className="chat-welcome"><span className="caroline-orb"><Sparkles size={28} /></span><h2>How can I help, {userName.split(' ')[0]}?</h2><p>{activeMatter ? `This conversation is securely scoped to ${activeMatter.reference_number ? `${activeMatter.reference_number} · ` : ''}${activeMatter.title}.` : 'Choose a matter when you want Caroline to work in a specific file context.'}</p></div>}
       {error ? <p className="form-error chat-error" role="alert">{error}</p> : null}
     </div>
-    <form className="chat-compose" onSubmit={send}><textarea aria-label="Message Caroline" value={text} onChange={(event) => setText(event.target.value)} placeholder={activeMatter ? 'Ask Caroline about this matter…' : 'Ask Caroline about your workspace…'} maxLength={8000} disabled={unavailable} /><button className="send-button" type="submit" disabled={pending || unavailable || !text.trim()} aria-label="Send message"><Send size={20} /></button></form>
+    <form className="chat-compose" onSubmit={send}><textarea aria-label="Message Caroline" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder={activeMatter ? 'Ask Caroline about this matter…' : 'Ask Caroline about your workspace…'} maxLength={8000} disabled={unavailable} /><button className="send-button" type="submit" disabled={pending || unavailable || !text.trim()} aria-label="Send message"><Send size={20} /></button></form>
     <p className="chat-disclaimer"><LockKeyhole size={14} />Verified workspace context only. Caroline can make mistakes; review important information.</p>
   </section>
 }
