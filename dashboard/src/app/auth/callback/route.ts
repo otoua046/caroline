@@ -7,7 +7,7 @@ import { hasActiveOrganization } from '@/lib/auth-callback-contract'
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code')
   const invitationToken = request.nextUrl.searchParams.get('invitation_token')
-  const destination = new URL('/login?error=callback_failed', request.url)
+  const destination = new URL('/login?error=callback_failed', env.appUrl ?? request.url)
   if (!code) return NextResponse.redirect(destination)
   const client = await createClient()
   if (!client) return NextResponse.redirect(destination)
