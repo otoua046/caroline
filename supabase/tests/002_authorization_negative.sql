@@ -1,5 +1,5 @@
 begin;
-select plan(151);
+select plan(175);
 
 -- Test identities are real auth rows, so the actor mapping FK is exercised.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -7,7 +7,8 @@ values
  ('11111111-1111-1111-1111-111111111111','00000000-0000-0000-0000-000000000000','authenticated','authenticated','owner.test@example.invalid','not-used',now(),'{}','{}',now(),now()),
  ('22222222-2222-2222-2222-222222222222','00000000-0000-0000-0000-000000000000','authenticated','authenticated','limited.test@example.invalid','not-used',now(),'{}','{}',now(),now()),
  ('33333333-3333-3333-3333-333333333333','00000000-0000-0000-0000-000000000000','authenticated','authenticated','client.test@example.invalid','not-used',now(),'{}','{}',now(),now()),
- ('44444444-4444-4444-4444-444444444444','00000000-0000-0000-0000-000000000000','authenticated','authenticated','other-org.test@example.invalid','not-used',now(),'{}','{}',now(),now());
+ ('44444444-4444-4444-4444-444444444444','00000000-0000-0000-0000-000000000000','authenticated','authenticated','other-org.test@example.invalid','not-used',now(),'{}','{}',now(),now()),
+ ('55555555-5555-5555-5555-555555555555','00000000-0000-0000-0000-000000000000','authenticated','authenticated','intake.test@example.invalid','not-used',now(),'{}','{}',now(),now());
 
 insert into legal_ops.organizations (id, slug, name) values
  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','test-org-a','Test Organization A'),
@@ -16,7 +17,8 @@ insert into legal_ops.actors (id, auth_user_id) values
  ('10000000-0000-0000-0000-000000000001','11111111-1111-1111-1111-111111111111'),
  ('20000000-0000-0000-0000-000000000002','22222222-2222-2222-2222-222222222222'),
  ('30000000-0000-0000-0000-000000000003','33333333-3333-3333-3333-333333333333'),
- ('40000000-0000-0000-0000-000000000004','44444444-4444-4444-4444-444444444444');
+ ('40000000-0000-0000-0000-000000000004','44444444-4444-4444-4444-444444444444'),
+ ('50000000-0000-0000-0000-000000000005','55555555-5555-5555-5555-555555555555');
 update legal_ops.actors set display_name = case id
   when '10000000-0000-0000-0000-000000000001'::uuid then 'Owner Lawyer'
   when '20000000-0000-0000-0000-000000000002'::uuid then 'Limited Lawyer'
@@ -27,6 +29,7 @@ insert into legal_ops.organization_memberships (id, organization_id, actor_id, r
 insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '33000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '30000000-0000-0000-0000-000000000003', id from legal_ops.roles where slug = 'client-reserved';
 insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '40000000-0000-0000-0000-000000000004', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '40000000-0000-0000-0000-000000000004', id from legal_ops.roles where slug = 'lawyer';
 insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '50000000-0000-0000-0000-000000000006', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '10000000-0000-0000-0000-000000000001', id from legal_ops.roles where slug = 'client-reserved';
+insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '55000000-0000-0000-0000-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '50000000-0000-0000-0000-000000000005', id from legal_ops.roles where slug = 'appointment-setter-intake';
 insert into legal_ops.clients (id, organization_id, display_name, created_by_actor_id) values
  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','A Client','10000000-0000-0000-0000-000000000001'),
  ('bbbbbbbb-0000-0000-0000-000000000001','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','B Client',null);
@@ -156,6 +159,60 @@ select is((select count(*)::integer from legal_ops.client_access ca join created
 select lives_ok($$ update created_via_dashboard set matter_id = dashboard_api.create_matter(client_id, 'RLS-CREATE-1', 'RLS create matter', 'aaaaaaaa-0000-0000-0000-000000000010') $$, 'owner can create a matter despite the new row not yet satisfying the matter read policy');
 select is((select count(*)::integer from legal_ops.matters m join created_via_dashboard created on created.matter_id = m.id where m.client_id = created.client_id and m.reference_number = 'RLS-CREATE-1'), 1, 'create_matter returns the persisted matter id');
 select is((select count(*)::integer from legal_ops.matter_access ma join created_via_dashboard created on created.matter_id = ma.matter_id where ma.actor_id = '10000000-0000-0000-0000-000000000001' and ma.access_level = 'manage'), 1, 'create_matter grants the creator manage access before returning');
+select is(jsonb_array_length(dashboard_api.get_users_and_access()), 4, 'membership manager sees the intake role without record access');
+set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+set local request.jwt.claim.email = 'limited.test@example.invalid';
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","email":"limited.test@example.invalid","role":"authenticated"}';
+select is(legal_ops.has_permission('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'access.manage'), false, 'lawyer creator role has no access.manage');
+create temporary table lawyer_created (client_id uuid not null, matter_id uuid not null);
+select lives_ok($$ insert into lawyer_created (client_id, matter_id) select client_id, dashboard_api.create_matter(client_id, 'LAWYER-CREATE-1', 'Lawyer-created matter', 'aaaaaaaa-0000-0000-0000-000000000010') from (select dashboard_api.create_client('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Lawyer-created client', null) as client_id) created $$, 'clients.create and matters.create role can create a client and matter without access.manage');
+select is((select count(*)::integer from legal_ops.client_access grant_row join lawyer_created created on created.client_id = grant_row.client_id where grant_row.actor_id = '20000000-0000-0000-0000-000000000002' and grant_row.granted_by_actor_id = '20000000-0000-0000-0000-000000000002' and grant_row.access_level = 'manage' and grant_row.expires_at is null), 1, 'lawyer creator receives exactly its own client manage grant');
+select is((select count(*)::integer from legal_ops.matter_access grant_row join lawyer_created created on created.matter_id = grant_row.matter_id where grant_row.actor_id = '20000000-0000-0000-0000-000000000002' and grant_row.granted_by_actor_id = '20000000-0000-0000-0000-000000000002' and grant_row.access_level = 'manage' and grant_row.expires_at is null), 1, 'lawyer creator receives exactly its own matter manage grant');
+select is((select count(*)::integer from legal_ops.client_access grant_row join lawyer_created created on created.client_id = grant_row.client_id where grant_row.actor_id <> '20000000-0000-0000-0000-000000000002'), 0, 'creator bootstrap does not grant client access to another actor');
+select is((select count(*)::integer from legal_ops.matter_access grant_row join lawyer_created created on created.matter_id = grant_row.matter_id where grant_row.actor_id <> '20000000-0000-0000-0000-000000000002'), 0, 'creator bootstrap does not grant matter access to another actor');
+select throws_ok($$ insert into legal_ops.client_access (organization_id, client_id, actor_id, access_level, granted_by_actor_id) select 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', client_id, '10000000-0000-0000-0000-000000000001', 'manage', '20000000-0000-0000-0000-000000000002' from lawyer_created $$, '42501', NULL, 'creator cannot grant current client access to another actor');
+select throws_ok($$ insert into legal_ops.matter_access (organization_id, matter_id, actor_id, access_level, granted_by_actor_id) select 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', matter_id, '10000000-0000-0000-0000-000000000001', 'manage', '20000000-0000-0000-0000-000000000002' from lawyer_created $$, '42501', NULL, 'creator cannot grant current matter access to another actor');
+select throws_ok($$ insert into legal_ops.client_access (organization_id, client_id, actor_id, access_level, granted_by_actor_id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaaaa-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000002', 'manage', '20000000-0000-0000-0000-000000000002') $$, '42501', NULL, 'creator cannot self-grant an arbitrary historical client');
+select throws_ok($$ insert into legal_ops.matter_access (organization_id, matter_id, actor_id, access_level, granted_by_actor_id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaaaa-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000002', 'manage', '20000000-0000-0000-0000-000000000002') $$, '42501', NULL, 'matter creator permission cannot self-grant an arbitrary historical matter');
+select lives_ok($$ update legal_ops.matter_access set actor_id = '10000000-0000-0000-0000-000000000001' where matter_id = (select matter_id from lawyer_created) and actor_id = '20000000-0000-0000-0000-000000000002' $$, 'matter creator update attempt is filtered by access.manage');
+select is((select count(*)::integer from legal_ops.matter_access grant_row join lawyer_created created on created.matter_id = grant_row.matter_id where grant_row.actor_id = '20000000-0000-0000-0000-000000000002'), 1, 'matter creator cannot update its bootstrap grant into another actor grant');
+select lives_ok($$ delete from legal_ops.matter_access where matter_id = (select matter_id from lawyer_created) and actor_id = '20000000-0000-0000-0000-000000000002' $$, 'matter creator delete attempt is filtered by access.manage');
+select is((select count(*)::integer from legal_ops.matter_access grant_row join lawyer_created created on created.matter_id = grant_row.matter_id where grant_row.actor_id = '20000000-0000-0000-0000-000000000002'), 1, 'matter creator cannot delete its bootstrap grant');
+set local request.jwt.claim.sub = '55555555-5555-5555-5555-555555555555';
+set local request.jwt.claim.email = 'intake.test@example.invalid';
+set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","email":"intake.test@example.invalid","role":"authenticated"}';
+select is(legal_ops.has_permission('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'access.manage'), false, 'appointment-setter/intake has no access.manage');
+create temporary table intake_created (client_id uuid not null);
+select lives_ok($$ insert into intake_created (client_id) select dashboard_api.create_client('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Intake-created client', 'intake-created@example.invalid') $$, 'appointment-setter/intake can create a client with its initial contact without clients.write');
+select is((select count(*)::integer from legal_ops.client_access grant_row join intake_created created on created.client_id = grant_row.client_id where grant_row.actor_id = '50000000-0000-0000-0000-000000000005' and grant_row.granted_by_actor_id = '50000000-0000-0000-0000-000000000005' and grant_row.access_level = 'manage' and grant_row.expires_at is null), 1, 'appointment-setter/intake receives only its own client manage grant');
+select is((select count(*)::integer from legal_ops.contacts contact join intake_created created on created.client_id = contact.client_id where contact.full_name = 'Intake-created client' and contact.email = 'intake-created@example.invalid' and contact.created_by_actor_id = '50000000-0000-0000-0000-000000000005'), 1, 'appointment-setter/intake creation writes the matching initial contact');
+select throws_ok($$ insert into legal_ops.contacts (organization_id, client_id, full_name, email, created_by_actor_id) select 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', client_id, 'Second intake contact', 'second-intake@example.invalid', '50000000-0000-0000-0000-000000000005' from intake_created $$, '42501', NULL, 'appointment-setter/intake cannot add a later contact without clients.write');
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set local request.jwt.claim.email = 'owner.test@example.invalid';
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"owner.test@example.invalid","role":"authenticated"}';
+reset role;
+insert into legal_ops.client_access (organization_id, client_id, actor_id, access_level, granted_by_actor_id)
+select 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', client_id, '10000000-0000-0000-0000-000000000001', 'manage', '10000000-0000-0000-0000-000000000001'
+from lawyer_created;
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set local request.jwt.claim.email = 'owner.test@example.invalid';
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"owner.test@example.invalid","role":"authenticated"}';
+select lives_ok($$ select dashboard_api.revoke_client_access((select client_id from lawyer_created), '20000000-0000-0000-0000-000000000002') $$, 'access manager can revoke the creator client grant');
+select lives_ok($$ select dashboard_api.revoke_matter_access((select matter_id from lawyer_created), '20000000-0000-0000-0000-000000000002') $$, 'access manager can revoke the creator matter grant');
+reset role;
+update legal_ops.clients set created_at = transaction_timestamp() - interval '1 hour' where id = (select client_id from lawyer_created);
+update legal_ops.matters set created_at = transaction_timestamp() - interval '1 hour' where id = (select matter_id from lawyer_created);
+update legal_ops.audit_events set occurred_at = transaction_timestamp() - interval '1 hour' where entity_id in ((select client_id from lawyer_created), (select matter_id from lawyer_created)) and event_type in ('clients.insert', 'matters.insert');
+set local role authenticated;
+set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+set local request.jwt.claim.email = 'limited.test@example.invalid';
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","email":"limited.test@example.invalid","role":"authenticated"}';
+select throws_ok($$ insert into legal_ops.client_access (organization_id, client_id, actor_id, access_level, granted_by_actor_id) select 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', client_id, '20000000-0000-0000-0000-000000000002', 'manage', '20000000-0000-0000-0000-000000000002' from lawyer_created $$, '42501', NULL, 'old client creator ownership cannot restore a revoked grant');
+select throws_ok($$ insert into legal_ops.matter_access (organization_id, matter_id, actor_id, access_level, granted_by_actor_id) select 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', matter_id, '20000000-0000-0000-0000-000000000002', 'manage', '20000000-0000-0000-0000-000000000002' from lawyer_created $$, '42501', NULL, 'old matter creator ownership cannot restore a revoked grant');
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set local request.jwt.claim.email = 'owner.test@example.invalid';
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"owner.test@example.invalid","role":"authenticated"}';
 select lives_ok($$ select dashboard_api.get_user_documents() $$, 'owner can execute document metadata list');
 select lives_ok($$ select dashboard_api.get_users_and_access() $$, 'owner can execute users and access list');
 select lives_ok($$ select dashboard_api.get_client_workspace('aaaaaaaa-0000-0000-0000-000000000001') $$, 'owner can execute enriched client workspace');
@@ -165,7 +222,7 @@ select lives_ok($$ select dashboard_api.get_upcoming_deadlines() $$, 'owner can 
 select lives_ok($$ select dashboard_api.get_document_readiness() $$, 'owner can execute document readiness');
 select lives_ok($$ select dashboard_api.get_recent_caroline_actions() $$, 'owner can execute Caroline activity');
 select lives_ok($$ select dashboard_api.get_audit_timeline('aaaaaaaa-0000-0000-0000-000000000002') $$, 'owner can execute audit timeline');
-select is(jsonb_array_length(dashboard_api.get_users_and_access()), 3, 'membership manager receives only authorized organization users and grants');
+select is(jsonb_array_length(dashboard_api.get_users_and_access()), 4, 'membership manager receives only authorized organization users and grants');
 select lives_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '20000000-0000-0000-0000-000000000002' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'lawyer', 'active') $$, 'membership manager can set role and active status');
 select throws_ok($$ select dashboard_api.update_membership('40000000-0000-0000-0000-000000000004', 'lawyer', 'suspended') $$, '42501', 'not authorized', 'membership manager cannot change a cross-organization membership');
 select throws_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where actor_id = '10000000-0000-0000-0000-000000000001' and organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'), 'owner-managing-lawyer', 'suspended') $$, '42501', 'cannot remove or demote the last active owner', 'last active owner cannot be suspended');

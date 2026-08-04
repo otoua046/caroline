@@ -16,8 +16,8 @@ select is(
   'dashboard API exposes no security-definer function'
 );
 select is(
-  (select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'legal_ops' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')), 15,
-  'only deliberately granted private authorization helpers are executable by authenticated'
+  (select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'legal_ops' and p.prosecdef and has_function_privilege('authenticated', p.oid, 'execute')), 17,
+  'only deliberately granted private authorization and creator-bootstrap helpers are executable by authenticated'
 );
 select is(
   (select count(*)::integer from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'legal_ops' and p.proname = 'bootstrap_initial_owner' and has_function_privilege('authenticated', p.oid, 'execute')), 0,

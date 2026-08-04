@@ -5,15 +5,14 @@ Run `supabase db reset --local` then `supabase test db --local supabase/tests`.
 The invariant test inventories RLS and force-RLS flags, API security-definer
 exposure, bootstrap ACLs, Storage privacy/policies, and the deliberate absence
 of non-invoker dashboard views. The authorization test exercises cross-org,
-ungranted-staff, internal-note, document-object, unauthorized-chat, and actor
-spoofing denials.
+ungranted-staff, transaction-bound creator bootstrap grants, arbitrary-grant
+and revoked-grant denial, initial-contact creation, internal-note,
+document-object, unauthorized-chat, and actor-spoofing denials.
 
 Project `vownlsxebcyjhfvxetgq` already has the foundation migration, reference
-seed, and exposed-schema configuration. The only database change introduced by
-this release is
-`supabase/migrations/20260804043121_fix_create_client_matter_rls_returning.sql`;
-the release gate is to verify that hosted migration history includes it. The
-Data API exposes `dashboard_api` alongside the standard `public` and
+seed, and exposed-schema configuration. The release gate is to verify that
+hosted migration history includes every committed forward migration in
+`supabase/migrations/`. The Data API exposes `dashboard_api` alongside the standard `public` and
 `graphql_public` schemas, never `legal_ops`. New-table auto-exposure is disabled
 by the generated config, and migration SQL grants only the exact authenticated
 privileges required by the RPCs/RLS layer.

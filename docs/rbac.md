@@ -6,6 +6,8 @@ Roles provide capabilities, not blanket data visibility. The seeded Owner / Mana
 
 Read/write checks combine organization membership, the relevant role permission, and record scope. A client grant can permit associated records where the policy allows; a matter grant is required for matter-scoped records. Internal notes, work events, audit events, documents, dashboard sessions, and chat context have stricter matter/staff checks. Access managers can create or revoke grants only for active organization members.
 
+Creating a client or matter has one deliberately narrow bootstrap exception: a role with the matching create permission receives only its own non-expiring `manage` grant for the record it just created. The INSERT policy proves that creation from the database-generated audit event in the current transaction, and requires the actor and granter to match the current actor exactly. It cannot grant another actor, change the level or expiry, manage later grants, or restore a revoked historical grant. A `clients.create`-only role may also create the one matching initial contact during that same client-creation transaction; later contact writes still require `clients.write`.
+
 The browser uses a publishable Supabase key with the authenticated user's JWT and calls only `dashboard_api` RPCs. The private `legal_ops` schema is not exposed through the Data API. Dashboard RPCs are security invoker and retain table/RLS checks; they do not bypass them. The negative SQL tests cover cross-organization and ungranted-matter denial, internal-note denial, document object denial, unauthorized chat/session denial, and actor-spoofing denial.
 
 ## Invitations and server exceptions
