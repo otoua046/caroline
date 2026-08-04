@@ -1,0 +1,29 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import type { Client, Matter, UserAccess } from '@/lib/dashboard-api'
+
+const roleOptions = [
+  ['owner-managing-lawyer', 'Owner / Managing Lawyer'], ['lawyer', 'Lawyer'], ['consultation-lawyer', 'Consultation Lawyer'], ['backend-lawyer', 'Backend Lawyer'], ['case-manager', 'Case Manager'], ['appointment-setter-intake', 'Appointment Setter / Intake'], ['administrator', 'Administrator'],
+] as const
+
+async function send(action: string, payload: Record<string, unknown>) {
+  const response = await fetch('/api/mutations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, payload }) })
+  const body = await response.json() as { error?: string }
+  if (!response.ok) throw new Error(body.error ?? 'The access change could not be completed.')
+}
+
+export function MembershipControls({ users }: { users: UserAccess[] }) {
+  const router = useRouter(); const [message, setMessage] = useState('')
+  async function change(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); const values = Object.fromEntries(new FormData(event.currentTarget)); try { setMessage(''); await send('update_membership', values); setMessage('Membership updated.'); router.refresh() } catch (error) { setMessage(error instanceof Error ? error.message : 'The membership could not be updated.') } }
+  return <><div className="table-wrap"><table className="table"><thead><tr><th>User</th><th>Organization</th><th>Role</th><th>Client grants</th><th>Matter grants</th><th>Membership status</th><th /></tr></thead><tbody>{users.map((user) => <tr key={user.membership_id}><td data-label="User">{user.display_name}<br /><span>{user.email}</span></td><td data-label="Organization">{user.organization_name}</td><td data-label="Role"><form className="inline-form" onSubmit={(event) => void change(event)}><input type="hidden" name="membership_id" value={user.membership_id} /><select name="role_slug" defaultValue={user.role_slug}>{roleOptions.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select><input type="hidden" name="status" value={user.membership_status} /><button className="button ghost">Save role</button></form></td><td data-label="Client grants">{user.client_grants.length}</td><td data-label="Matter grants">{user.matter_grants.length}</td><td data-label="Membership status"><form className="inline-form" onSubmit={(event) => void change(event)}><input type="hidden" name="membership_id" value={user.membership_id} /><input type="hidden" name="role_slug" value={user.role_slug} /><select name="status" defaultValue={user.membership_status}><option value="active">Active</option><option value="suspended">Suspended</option><option value="revoked">Revoked</option></select><button className="button ghost">Save status</button></form></td></tr>)}</tbody></table></div>{message ? <p className="form-success" aria-live="polite">{message}</p> : null}</>
+}
+
+export function GrantControls({ users, clients, matters }: { users: UserAccess[]; clients: Client[]; matters: Matter[] }) {
+  const router = useRouter(); const [message, setMessage] = useState('')
+  async function change(event: React.FormEvent<HTMLFormElement>, scope: 'client' | 'matter') { event.preventDefault(); const values = Object.fromEntries(new FormData(event.currentTarget)); const revoke = values.operation === 'revoke'; try { setMessage(''); await send(revoke ? `revoke_${scope}_access` : `set_${scope}_access`, { target_id: values.target_id, actor_id: values.actor_id, access_level: values.access_level }); setMessage(`${scope === 'client' ? 'Client' : 'Matter'} access updated.`); router.refresh() } catch (error) { setMessage(error instanceof Error ? error.message : 'The access change could not be completed.') } }
+  const active = users.filter((user) => user.membership_status === 'active')
+  if (!active.length) return null
+  return <div className="grant-grid"><section><h3>Client access</h3><form onSubmit={(event) => void change(event, 'client')} className="form-grid"><label className="field">Team member<select name="actor_id">{active.map((user) => <option key={user.actor_id} value={user.actor_id}>{user.display_name}</option>)}</select></label><label className="field">Client<select name="target_id">{clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}</select></label><label className="field">Access level<select name="access_level"><option value="read">Read</option><option value="write">Write</option><option value="manage">Manage</option></select></label><label className="field">Change<select name="operation"><option value="set">Grant or update</option><option value="revoke">Revoke</option></select></label><div className="form-actions"><button className="button">Apply client access</button></div></form></section><section><h3>Matter access</h3><form onSubmit={(event) => void change(event, 'matter')} className="form-grid"><label className="field">Team member<select name="actor_id">{active.map((user) => <option key={user.actor_id} value={user.actor_id}>{user.display_name}</option>)}</select></label><label className="field">Matter<select name="target_id">{matters.map((matter) => <option key={matter.id} value={matter.id}>{matter.title}</option>)}</select></label><label className="field">Access level<select name="access_level"><option value="read">Read</option><option value="write">Write</option><option value="manage">Manage</option></select></label><label className="field">Change<select name="operation"><option value="set">Grant or update</option><option value="revoke">Revoke</option></select></label><div className="form-actions"><button className="button">Apply matter access</button></div></form></section>{message ? <p className="form-success" aria-live="polite">{message}</p> : null}</div>
+}

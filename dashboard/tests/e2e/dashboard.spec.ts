@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test'
+
+async function authenticate(page: import('@playwright/test').Page) {
+  await page.context().addCookies([{ name: 'caroline_test_user', value: '1', url: 'http://127.0.0.1:3100' }])
+}
+
+test('protected routes reject unauthenticated users and login callback presents error', async ({ page }) => {
+  await page.goto('/overview')
+  await expect(page).toHaveURL(/\/login\?error=auth_required/)
+  await page.goto('/auth/callback')
+  await expect(page).toHaveURL(/\/login\?error=callback_failed/)
+})
+
+test('empty dashboard pages and navigation work at desktop and mobile sizes', async ({ page }) => {
+  await authenticate(page)
+  const targets: Array<[string, string, string]> = [
+    ['/overview', 'Overview', '../design/screenshots/overview-desktop.png'], ['/clients', 'Clients', '../design/screenshots/clients-desktop.png'], ['/matters/11111111-1111-4111-8111-111111111111?tab=Overview', 'Matter workspace', '../design/screenshots/matter-workspace-desktop.png'], ['/matters/11111111-1111-4111-8111-111111111111?tab=Chat', 'Matter workspace', '../design/screenshots/chat-desktop.png'], ['/tasks', 'Tasks & deadlines', '../design/screenshots/tasks-deadlines-desktop.png'], ['/consultations', 'Consultations', '../design/screenshots/consultations-desktop.png'], ['/documents', 'Documents', '../design/screenshots/documents-desktop.png'], ['/activity', 'Caroline activity', '../design/screenshots/caroline-activity-desktop.png'], ['/users', 'Users & access', '../design/screenshots/users-access-desktop.png'], ['/integrations', 'Integrations', '../design/screenshots/integrations-desktop.png'], ['/system-health', 'System health', '../design/screenshots/system-health-desktop.png'],
+  ]
+  const productionDerivedConcepts: Record<string, string> = {
+    '../design/screenshots/matter-workspace-desktop.png': '../design/concepts/matter-workspace.png',
+    '../design/screenshots/chat-desktop.png': '../design/concepts/chat-with-caroline.png',
+    '../design/screenshots/caroline-activity-desktop.png': '../design/concepts/caroline-activity.png',
+  }
+  await page.setViewportSize({ width: 1586, height: 992 })
+  for (const [path, heading, screenshot] of targets) { await page.goto(path); await expect(page.locator('h1', { hasText: heading })).toBeVisible(); await page.screenshot({ path: screenshot, fullPage: true }); if (productionDerivedConcepts[screenshot]) await page.screenshot({ path: productionDerivedConcepts[screenshot], fullPage: true }) }
+  await page.goto('/integrations'); await expect(page.getByText('Not configured', { exact: true })).toHaveCount(6)
+  await page.setViewportSize({ width: 430, height: 932 }); await page.goto('/matters/11111111-1111-4111-8111-111111111111?tab=Chat'); await expect(page.locator('h1', { hasText: 'Matter workspace' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'Chat with Caroline', exact: true })).toBeVisible(); await expect(page.getByRole('textbox', { name: 'Message Caroline' })).toBeVisible(); await page.screenshot({ path: '../design/screenshots/matter-chat-mobile.png', fullPage: true }); await page.getByRole('button', { name: 'Open navigation' }).click(); await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible()
+})
+
+test('chat and document routes enforce public boundaries', async ({ page, request }) => {
+  const noAuth = await request.post('/api/chat', { headers: { origin: 'http://127.0.0.1:3100' }, data: { message: 'test' } }); expect(noAuth.status()).toBe(401)
+  const foreign = await request.post('/api/chat', { headers: { origin: 'https://elsewhere.invalid' }, data: { message: 'test' } }); expect(foreign.status()).toBe(403)
+  const document = await request.post('/api/documents/11111111-1111-4111-8111-111111111111/download', { headers: { origin: 'http://127.0.0.1:3100' } }); expect(document.status()).toBe(401)
+  await authenticate(page)
+  await page.goto('/chat')
+  const invalid = await page.evaluate(() => fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'test', session_id: 'browser-chosen' }) }).then((response) => response.status)); expect(invalid).toBe(400)
+  const unauthorized = await page.evaluate(() => fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'test', matter_id: '11111111-1111-4111-8111-111111111111' }) }).then((response) => response.status)); expect(unauthorized).toBe(403)
+  const excess = await page.evaluate(() => fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'x'.repeat(16001) }) }).then((response) => response.status)); expect(excess).toBe(413)
+})
