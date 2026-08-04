@@ -2880,6 +2880,27 @@ export type Database = {
         Args: { p_organization_id: string; p_permission_slug: string }
         Returns: boolean
       }
+      is_current_transaction_entity_creation: {
+        Args: {
+          p_actor_id: string
+          p_entity_id: string
+          p_entity_type: string
+          p_organization_id: string
+        }
+        Returns: boolean
+      }
+      is_initial_contact_for_current_transaction_client: {
+        Args: {
+          p_actor_id: string
+          p_client_id: string
+          p_external_id: string
+          p_full_name: string
+          p_organization_id: string
+          p_relationship: string
+          p_source: string
+        }
+        Returns: boolean
+      }
       is_org_member: { Args: { p_organization_id: string }; Returns: boolean }
       is_staff_for_matter: { Args: { p_matter_id: string }; Returns: boolean }
       pending_document_object_exists: {
