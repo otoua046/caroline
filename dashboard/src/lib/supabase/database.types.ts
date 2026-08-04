@@ -66,6 +66,7 @@ export type Database = {
         Args: { p_document_id: string }
         Returns: Json
       }
+      get_access_management_catalog: { Args: never; Returns: Json }
       get_audit_timeline: { Args: { p_matter_id?: string }; Returns: Json }
       get_client_workspace: { Args: { p_client_id: string }; Returns: Json }
       get_dashboard_summary: { Args: never; Returns: Json }
@@ -2851,6 +2852,10 @@ export type Database = {
         Args: { p_invitation_token: string }
         Returns: Json
       }
+      access_managed_record_organization: {
+        Args: { p_record_id: string; p_record_type: string }
+        Returns: string
+      }
       assert_org_permission: {
         Args: { p_organization_id: string; p_permission_slug: string }
         Returns: undefined
@@ -2876,6 +2881,7 @@ export type Database = {
         Args: { p_bucket_id: string; p_name: string }
         Returns: boolean
       }
+      get_access_management_catalog: { Args: never; Returns: Json }
       has_permission: {
         Args: { p_organization_id: string; p_permission_slug: string }
         Returns: boolean

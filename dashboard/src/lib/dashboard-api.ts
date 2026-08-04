@@ -16,6 +16,9 @@ export type TimelineEntry = { id: string; title: string; occurred_at?: string }
 export type Activity = TimelineEntry & { action_type?: string; status?: string; actor_name?: string | null; matter_title?: string | null; client_session_id?: string | null; has_error?: boolean; origin?: string; tool_count?: number; tool_names?: string[] }
 export type Consultation = { id: string; status: string; scheduled_for?: string | null; client_name: string; matter_title?: string | null; assigned_to?: string | null }
 export type UserAccess = { membership_id: string; organization_id: string; organization_name: string; actor_id: string; display_name: string; email: string; membership_status: string; role: string; role_slug: string; client_grants: Array<{ client_id: string; access_level: string }>; matter_grants: Array<{ matter_id: string; access_level: string }> }
+export type AccessManagementClient = { id: string; name: string; organization_id: string }
+export type AccessManagementMatter = { id: string; title: string; reference_number: string; client_id: string; client_name: string; organization_id: string }
+export type AccessManagementCatalog = { clients: AccessManagementClient[]; matters: AccessManagementMatter[] }
 export type Summary = { active_clients: number; open_matters: number; tasks_due: number; overdue_tasks: number; upcoming_deadlines: number; waiting_documents: number }
 
 const summarySchema = z.object({ active_clients: z.number(), open_matters: z.number(), tasks_due: z.number(), overdue_tasks: z.number(), upcoming_deadlines: z.number(), waiting_documents: z.number() })
@@ -33,6 +36,7 @@ const deletedDocumentSchema = documentSchema.extend({ status: z.string().optiona
 const activitySchema = z.object({ id: z.string(), title: z.string(), occurred_at: z.string().optional(), action_type: z.string().optional(), status: z.string().optional(), actor_name: z.string().nullable().optional(), matter_title: z.string().nullable().optional(), client_session_id: z.string().nullable().optional(), has_error: z.boolean().optional(), origin: z.string().optional(), tool_count: z.number().optional(), tool_names: z.array(z.string()).optional() })
 const consultationSchema = z.object({ id: z.string(), status: z.string(), scheduled_for: z.string().nullable().optional(), client_name: z.string(), matter_title: z.string().nullable().optional(), assigned_to: z.string().nullable().optional() })
 const userAccessSchema = z.object({ membership_id: z.string(), organization_id: z.string(), organization_name: z.string(), actor_id: z.string(), display_name: z.string(), email: z.string(), membership_status: z.string(), role: z.string(), role_slug: z.string(), client_grants: z.array(z.object({ client_id: z.string(), access_level: z.string() })), matter_grants: z.array(z.object({ matter_id: z.string(), access_level: z.string() })) })
+const accessManagementCatalogSchema = z.object({ clients: z.array(z.object({ id: z.string(), name: z.string(), organization_id: z.string() })), matters: z.array(z.object({ id: z.string(), title: z.string(), reference_number: z.string(), client_id: z.string(), client_name: z.string(), organization_id: z.string() })) })
 const workspaceRowSchema = z.object({ id: z.string(), title: z.string().optional(), name: z.string().optional(), status: z.string().optional(), due_at: z.string().nullable().optional(), occurred_at: z.string().nullable().optional(), party_role: z.string().optional(), assigned_to: z.string().nullable().optional(), blocker: z.string().nullable().optional(), visibility: z.string().optional(), body: z.string().optional(), current_version: z.object({ version_number: z.number().optional() }).nullable().optional(), client_name: z.string().optional(), reference_number: z.string().optional() }).passthrough()
 const clientWorkspaceSchema = z.object({
   client: z.object({ id: z.string(), name: z.string(), status: z.string().optional() }).nullable(),
@@ -94,6 +98,7 @@ export const dashboardApi = {
   deletedDocuments: () => list('get_deleted_documents', deletedDocumentSchema),
   consultations: () => list('get_user_consultations', consultationSchema),
   usersAndAccess: () => list('get_users_and_access', userAccessSchema),
+  async accessManagementCatalog(): Promise<AccessManagementCatalog> { if (isTestMode()) return { clients: [], matters: [] }; const result = await rpc('get_access_management_catalog'); if (result.error) { if ('code' in result.error && result.error.code === '42501') return { clients: [], matters: [] }; throw new DashboardUnavailableError() } try { return accessManagementCatalogSchema.parse(result.data) } catch { throw new DashboardUnavailableError() } },
   activity: () => list('get_recent_caroline_actions', activitySchema) as Promise<Activity[]>,
   timeline: (matterId: string) => list('get_audit_timeline', activitySchema, { p_matter_id: matterId }),
   clientWorkspace: (clientId: string) => workspace('get_client_workspace', clientWorkspaceSchema, { p_client_id: clientId }),
