@@ -11,6 +11,6 @@ export async function POST(request: NextRequest) {
   if (!parsed.success || !hasSupabaseConfig()) return NextResponse.redirect(new URL('/login?error=callback_failed', request.url))
   const client = await createClient(); if (!client) return NextResponse.redirect(new URL('/login?error=callback_failed', request.url))
   const result = await client.auth.signInWithOtp({ email: parsed.data.email, options: { shouldCreateUser: false, emailRedirectTo: new URL('/auth/callback', env.appUrl ?? request.url).toString() } })
-  if (result.error) return NextResponse.redirect(new URL('/login?error=callback_failed', request.url))
+  if (result.error) console.warn('Magic-link request was not delivered by Supabase Auth.', { code: result.error.code })
   return NextResponse.redirect(new URL('/login?sent=1', request.url))
 }
