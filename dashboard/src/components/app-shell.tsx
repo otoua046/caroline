@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Activity, Bell, BriefcaseBusiness, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, FileText, HeartPulse, Home, ListChecks, Menu, Moon, Network, Search, Settings, Sparkles, Sun, Users, UsersRound, X } from 'lucide-react'
+import { Activity, Bell, BriefcaseBusiness, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, FileText, HeartPulse, Home, ListChecks, LogOut, Menu, Moon, Network, Search, Settings, Sparkles, Sun, Users, UsersRound, X } from 'lucide-react'
 import { BrandMark } from '@/components/brand-mark'
 
 const items = [
@@ -21,6 +21,17 @@ function Nav({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigat
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   return (parts.length > 1 ? `${parts[0][0]}${parts.at(-1)?.[0]}` : parts[0]?.slice(0, 2) || 'U').toUpperCase()
+}
+
+function AccountMenu({ name, roleName, email, mobile = false }: { name: string; roleName?: string; email?: string; mobile?: boolean }) {
+  return <details className={`staff-menu ${mobile ? 'mobile-account-menu' : ''}`}>
+    <summary className="staff" aria-label="Open account menu"><span className="avatar">{initials(name)}</span><span className="staff-copy"><span className="staff-name">{name}</span><span className="staff-role">{roleName ?? 'Workspace member'}</span></span><ChevronsUpDown className="staff-menu-chevron" size={19} aria-hidden /></summary>
+    <div className="account-popover">
+      <div className="account-identity"><strong>{name}</strong><span>{email}</span></div>
+      <Link className="account-menu-action" href="/settings"><Settings size={21} />Settings</Link>
+      <form action="/api/auth/logout" method="post"><button className="account-menu-action" type="submit"><LogOut size={21} />Sign out</button></form>
+    </div>
+  </details>
 }
 
 export function AppShell({ children, email, displayName, workspaceName, roleName }: { children: React.ReactNode; email?: string; displayName?: string; workspaceName?: string; roleName?: string }) {
@@ -62,14 +73,14 @@ export function AppShell({ children, email, displayName, workspaceName, roleName
       <div className="brand-row"><Link href="/overview" className="brand" title="Caroline"><BrandMark /><span>Caroline</span></Link><button className="icon-button collapse-toggle" type="button" onClick={toggleSidebar} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button></div>
       <div className="workspace-switcher" title={collapsed ? workspace : undefined}><BriefcaseBusiness size={18} /><span><small>Workspace</small><strong>{workspace}</strong></span>{!collapsed ? <ChevronDown size={16} aria-hidden /> : null}</div>
       <Nav collapsed={collapsed} />
-      <div className="staff" title={collapsed ? `${name} · ${roleName ?? ''}` : undefined}><span className="avatar">{initials(name)}</span><div className="staff-copy"><div className="staff-name">{name}</div><div className="staff-role">{roleName ?? 'Workspace member'}</div><div className="staff-email">{email}</div></div></div>
+      <AccountMenu name={name} roleName={roleName} email={email} />
     </aside>
     <main className="main">
       <header className="mobile-bar"><button className="icon-button" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={20} /></button><Link href="/overview" className="mobile-brand"><BrandMark />Caroline</Link><button className="icon-button theme-toggle" onClick={toggleTheme} aria-label="Toggle color theme"><span className="theme-icon-light"><Moon size={19} /></span><span className="theme-icon-dark"><Sun size={19} /></span></button></header>
-      <div className="sheet" hidden={!mobileOpen}><div className="panel-head"><div><strong>{workspace}</strong><small>{name}</small></div><button className="icon-button" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={18} /></button></div><Nav onNavigate={() => setMobileOpen(false)} /></div>
+      <div className="sheet" hidden={!mobileOpen}><div className="panel-head"><div><strong>{workspace}</strong><small>{name}</small></div><button className="icon-button" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={18} /></button></div><Nav onNavigate={() => setMobileOpen(false)} /><AccountMenu name={name} roleName={roleName} email={email} mobile /></div>
       <header className="utility">
         <form className="search" role="search" onSubmit={submitSearch}><Search size={21} aria-hidden /><input ref={searchRef} name="q" aria-label="Search clients, matters, and documents" placeholder="Search clients, matters, documents…" /><kbd>⌘ K</kbd></form>
-        <div className="utility-actions"><button className="icon-button notification-button" type="button" aria-label="Notifications"><Bell size={20} /><span className="notification-dot" /></button><span className="utility-divider" /><button className="icon-button theme-toggle" type="button" onClick={toggleTheme} aria-label="Toggle color theme"><span className="theme-icon-light"><Moon size={21} /></span><span className="theme-icon-dark"><Sun size={21} /></span></button><Link className="ask-caroline" href="/chat"><Sparkles size={20} />Ask Caroline</Link><span className="utility-divider" /><div className="header-person"><span className="avatar compact">{initials(name)}</span><span><strong>{name}</strong><small>{workspace}</small></span></div><form action="/api/auth/logout" method="post"><button className="button ghost signout" type="submit">Sign out</button></form></div>
+        <div className="utility-actions"><button className="icon-button notification-button" type="button" aria-label="Notifications"><Bell size={20} /><span className="notification-dot" /></button><span className="utility-divider" /><button className="icon-button theme-toggle" type="button" onClick={toggleTheme} aria-label="Toggle color theme"><span className="theme-icon-light"><Moon size={21} /></span><span className="theme-icon-dark"><Sun size={21} /></span></button><Link className="ask-caroline" href="/chat"><Sparkles size={20} />Ask Caroline</Link><span className="utility-divider" /><div className="header-person"><span className="avatar compact">{initials(name)}</span><span><strong>{name}</strong><small>{workspace}</small></span></div></div>
       </header>
       {children}
     </main>

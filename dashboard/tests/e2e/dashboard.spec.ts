@@ -40,6 +40,15 @@ test('empty dashboard pages and navigation work at desktop and mobile sizes', as
     }
   }
   await page.goto('/integrations'); await expect(page.getByText('Not configured', { exact: true })).toHaveCount(6)
+  await page.goto('/chat')
+  const sidebarAccount = page.locator('.sidebar .staff-menu')
+  await expect(sidebarAccount.locator('summary')).toContainText('Oussama Touahri')
+  await expect(sidebarAccount.locator('summary')).toContainText('Owner / Managing Lawyer')
+  await expect(sidebarAccount.locator('summary')).not.toContainText('oussama@example.test')
+  await sidebarAccount.locator('summary').click()
+  await expect(sidebarAccount.getByText('oussama@example.test')).toBeVisible()
+  await expect(sidebarAccount.getByRole('link', { name: 'Settings' })).toBeVisible()
+  await expect(sidebarAccount.getByRole('button', { name: 'Sign out' })).toBeVisible()
   await page.setViewportSize({ width: 430, height: 932 }); await page.goto('/matters/11111111-1111-4111-8111-111111111111?tab=Chat'); await expect(page.locator('h1', { hasText: 'Matter workspace' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'Chat with Caroline', exact: true })).toBeVisible(); await expect(page.getByRole('textbox', { name: 'Message Caroline' })).toBeVisible(); await page.screenshot({ path: '../design/screenshots/matter-chat-mobile.png', fullPage: true }); await page.getByRole('button', { name: 'Open navigation' }).click(); await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible()
 })
 
