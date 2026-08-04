@@ -25,6 +25,8 @@ test('empty dashboard pages and navigation work at desktop and mobile sizes', as
   for (const [path, heading, screenshot] of targets) {
     await page.goto(path)
     await expect(page.locator('h1', { hasText: heading })).toBeVisible()
+    await expect(page.locator('.utility .header-person')).toHaveCount(0)
+    await expect(page.locator('.sidebar .staff-name')).toHaveText('Oussama Touahri')
     if (path === '/chat') {
       await expect(page.locator('.sidebar .nav-link.active')).toHaveText('Chat with Caroline')
       await expect(page.locator('.sidebar .nav-link.active')).toHaveCSS('color', 'rgb(6, 21, 37)')
@@ -46,6 +48,8 @@ test('empty dashboard pages and navigation work at desktop and mobile sizes', as
       await expect(page.locator('.sidebar')).toHaveCSS('background-color', 'rgb(6, 21, 37)')
     }
   }
+  await page.getByRole('link', { name: 'Ask Caroline' }).click()
+  await expect(page).toHaveURL(/\/chat$/)
   await page.goto('/users')
   const roleSelect = page.locator('.table select[name="role_slug"]').first()
   await expect(roleSelect).toBeEnabled()
