@@ -72,8 +72,8 @@ html, body { min-height:100%; }
 .staff-menu { position:relative; margin-top:auto; }
 .staff-menu > summary { list-style:none; }
 .staff-menu > summary::-webkit-details-marker { display:none; }
-.staff { display:flex; width:100%; min-height:70px; align-items:center; gap:11px; border:0; border-top:1px solid var(--sidebar-line); border-radius:12px; padding:15px 7px 2px; background:transparent; color:var(--sidebar-ink); text-align:left; }
-.staff:hover,.staff-menu[open] .staff { border-top-color:transparent; background:var(--sidebar-hover); }
+.staff { display:flex; width:100%; min-height:70px; align-items:center; gap:11px; border:0; border-radius:12px; padding:15px 7px 2px; background:transparent; color:var(--sidebar-ink); text-align:left; }
+.staff:hover,.staff-menu[open] .staff { background:var(--sidebar-hover); }
 .staff-copy { min-width:0; }
 .staff-name { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .staff-role { display:block; overflow:hidden; color:var(--sidebar-muted); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }

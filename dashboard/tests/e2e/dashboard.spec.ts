@@ -34,6 +34,7 @@ test('empty dashboard pages and navigation work at desktop and mobile sizes', as
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
       await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(6, 21, 37)')
       await expect(page.locator('.sidebar')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+      await expect(page.locator('.sidebar .staff')).toHaveCSS('border-top-width', '0px')
       await page.getByLabel('Chat matter').selectOption('33333333-3333-4333-8333-333333333333')
       await page.getByLabel('Chat file context').selectOption('55555555-5555-4555-8555-555555555555')
     }
