@@ -22,7 +22,7 @@ export type Database = {
     Functions: {
       accept_invitation: { Args: { p_invitation_token: string }; Returns: Json }
       authorize_chat_context: {
-        Args: { p_matter_id?: string; p_organization_id?: string }
+        Args: { p_document_id?: string; p_matter_id?: string; p_organization_id?: string }
         Returns: Json
       }
       can_access_document: { Args: { p_document_id: string }; Returns: boolean }
@@ -169,6 +169,10 @@ export type Database = {
       }
       update_membership: {
         Args: { p_membership_id: string; p_role_slug: string; p_status: string }
+        Returns: undefined
+      }
+      update_current_actor_profile: {
+        Args: { p_display_name: string }
         Returns: undefined
       }
       update_task_status: {

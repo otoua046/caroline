@@ -16,7 +16,7 @@ describe('InvitationForm', () => {
     await act(async () => { root.render(createElement(InvitationForm, { organizations: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Mandall Immigration' }] })) })
     const form = mount.querySelector('form')!
     await act(async () => { form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })) })
-    expect(mount.textContent).toContain('Invitation request accepted.')
+    expect(mount.textContent).toContain('Invitation accepted for delivery.')
     expect(mount.textContent).not.toMatch(/invitation sent/i)
   })
 })

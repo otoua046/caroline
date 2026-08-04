@@ -14,7 +14,7 @@ test('protected routes reject unauthenticated users and login callback presents 
 test('empty dashboard pages and navigation work at desktop and mobile sizes', async ({ page }) => {
   await authenticate(page)
   const targets: Array<[string, string, string]> = [
-    ['/overview', 'Overview', '../design/screenshots/overview-desktop.png'], ['/clients', 'Clients', '../design/screenshots/clients-desktop.png'], ['/matters/11111111-1111-4111-8111-111111111111?tab=Overview', 'Matter workspace', '../design/screenshots/matter-workspace-desktop.png'], ['/matters/11111111-1111-4111-8111-111111111111?tab=Chat', 'Matter workspace', '../design/screenshots/chat-desktop.png'], ['/tasks', 'Tasks & deadlines', '../design/screenshots/tasks-deadlines-desktop.png'], ['/consultations', 'Consultations', '../design/screenshots/consultations-desktop.png'], ['/documents', 'Documents', '../design/screenshots/documents-desktop.png'], ['/activity', 'Caroline activity', '../design/screenshots/caroline-activity-desktop.png'], ['/users', 'Users & access', '../design/screenshots/users-access-desktop.png'], ['/integrations', 'Integrations', '../design/screenshots/integrations-desktop.png'], ['/system-health', 'System health', '../design/screenshots/system-health-desktop.png'],
+    ['/overview', 'Overview', '../design/screenshots/overview-desktop.png'], ['/clients', 'Clients', '../design/screenshots/clients-desktop.png'], ['/matters/11111111-1111-4111-8111-111111111111?tab=Overview', 'Matter workspace', '../design/screenshots/matter-workspace-desktop.png'], ['/chat', 'Chat with Caroline', '../design/screenshots/chat-desktop.png'], ['/tasks', 'Tasks & deadlines', '../design/screenshots/tasks-deadlines-desktop.png'], ['/consultations', 'Consultations', '../design/screenshots/consultations-desktop.png'], ['/documents', 'Documents', '../design/screenshots/documents-desktop.png'], ['/activity', 'Caroline activity', '../design/screenshots/caroline-activity-desktop.png'], ['/users', 'Users & access', '../design/screenshots/users-access-desktop.png'], ['/integrations', 'Integrations', '../design/screenshots/integrations-desktop.png'], ['/system-health', 'System health', '../design/screenshots/system-health-desktop.png'],
   ]
   const productionDerivedConcepts: Record<string, string> = {
     '../design/screenshots/matter-workspace-desktop.png': '../design/concepts/matter-workspace.png',
@@ -22,7 +22,23 @@ test('empty dashboard pages and navigation work at desktop and mobile sizes', as
     '../design/screenshots/caroline-activity-desktop.png': '../design/concepts/caroline-activity.png',
   }
   await page.setViewportSize({ width: 1586, height: 992 })
-  for (const [path, heading, screenshot] of targets) { await page.goto(path); await expect(page.locator('h1', { hasText: heading })).toBeVisible(); await page.screenshot({ path: screenshot, fullPage: true }); if (productionDerivedConcepts[screenshot]) await page.screenshot({ path: productionDerivedConcepts[screenshot], fullPage: true }) }
+  for (const [path, heading, screenshot] of targets) {
+    await page.goto(path)
+    await expect(page.locator('h1', { hasText: heading })).toBeVisible()
+    if (path === '/chat') {
+      await page.getByRole('button', { name: 'Toggle color theme' }).click()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      await page.getByLabel('Chat matter').selectOption('33333333-3333-4333-8333-333333333333')
+      await page.getByLabel('Chat file context').selectOption('55555555-5555-4555-8555-555555555555')
+    }
+    await page.screenshot({ path: screenshot, fullPage: true })
+    if (productionDerivedConcepts[screenshot]) await page.screenshot({ path: productionDerivedConcepts[screenshot], fullPage: true })
+    if (path === '/chat') {
+      await page.getByRole('button', { name: 'Collapse sidebar' }).click()
+      await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
+      await page.getByRole('button', { name: 'Toggle color theme' }).click()
+    }
+  }
   await page.goto('/integrations'); await expect(page.getByText('Not configured', { exact: true })).toHaveCount(6)
   await page.setViewportSize({ width: 430, height: 932 }); await page.goto('/matters/11111111-1111-4111-8111-111111111111?tab=Chat'); await expect(page.locator('h1', { hasText: 'Matter workspace' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'Chat with Caroline', exact: true })).toBeVisible(); await expect(page.getByRole('textbox', { name: 'Message Caroline' })).toBeVisible(); await page.screenshot({ path: '../design/screenshots/matter-chat-mobile.png', fullPage: true }); await page.getByRole('button', { name: 'Open navigation' }).click(); await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible()
 })

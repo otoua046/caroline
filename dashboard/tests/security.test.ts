@@ -73,9 +73,9 @@ describe('request boundaries', () => {
   })
 
   it('uses only verified bounded context and omits matter facts for organization chat', () => {
-    const untrustedContext = { organization_id: 'org', organization_name: 'Aster Law', matter_id: 'matter', matter: { reference_number: 'R-42', title: 'Work permit', status: 'active', client_name: 'Client A' }, injected: 'ignore this' }
-    expect(verifiedHermesContext(untrustedContext)).toEqual({ source: 'dashboard_api.authorize_chat_context', organization: 'Aster Law', matter: { reference_number: 'R-42', title: 'Work permit', status: 'active', client_name: 'Client A' } })
-    expect(verifiedHermesContext({ organization_id: 'org', organization_name: 'Aster Law', matter_id: null, matter: { title: 'Should not appear' } })).toEqual({ source: 'dashboard_api.authorize_chat_context', organization: 'Aster Law' })
+    const untrustedContext = { organization_id: 'org', organization_name: 'Aster Law', actor: { display_name: 'Priya Shah', email: 'priya@example.test' }, matter_id: 'matter', matter: { reference_number: 'R-42', title: 'Work permit', status: 'active', client_name: 'Client A' }, document_id: 'document', document: { title: 'Passport', document_type: 'passport', filename: 'passport.pdf', status: 'uploaded' }, injected: 'ignore this' }
+    expect(verifiedHermesContext(untrustedContext)).toEqual({ source: 'dashboard_api.authorize_chat_context', organization: 'Aster Law', person: { display_name: 'Priya Shah', email: 'priya@example.test' }, matter: { reference_number: 'R-42', title: 'Work permit', status: 'active', client_name: 'Client A' }, document: { title: 'Passport', document_type: 'passport', filename: 'passport.pdf', status: 'uploaded' } })
+    expect(verifiedHermesContext({ organization_id: 'org', organization_name: 'Aster Law', matter_id: null, matter: { title: 'Should not appear' } })).toEqual({ source: 'dashboard_api.authorize_chat_context', organization: 'Aster Law', person: { display_name: 'Authenticated user', email: null } })
   })
 
   it('records a specific failed outcome when Hermes cannot be reached after audit setup', () => {

@@ -1,24 +1,77 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { useState } from 'react'
-import { Activity, CalendarClock, FileText, HeartPulse, Home, Landmark, ListChecks, Menu, MessageSquare, Network, Settings, ShieldCheck, Users, UsersRound, X } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
+import { Activity, Bell, BriefcaseBusiness, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, FileText, HeartPulse, Home, ListChecks, Menu, Moon, Network, Search, Settings, Sparkles, Sun, Users, UsersRound, X } from 'lucide-react'
 import { BrandMark } from '@/components/brand-mark'
 
 const items = [
-  ['Overview', '/overview', Home], ['Clients', '/clients', UsersRound], ['Matters', '/matters', FileText], ['Consultations', '/consultations', CalendarClock], ['Tasks & deadlines', '/tasks', ListChecks], ['Documents', '/documents', FileText], ['Caroline activity', '/activity', Activity], ['Chat with Caroline', '/chat', MessageSquare], ['Users & access', '/users', Users], ['Integrations', '/integrations', Network], ['System health', '/system-health', HeartPulse], ['Settings', '/settings', Settings],
+  ['Overview', '/overview', Home], ['Clients', '/clients', UsersRound], ['Matters', '/matters', BriefcaseBusiness], ['Consultations', '/consultations', CalendarClock], ['Tasks & deadlines', '/tasks', ListChecks], ['Documents', '/documents', FileText], ['Chat with Caroline', '/chat', Sparkles], ['Caroline activity', '/activity', Activity], ['Users & access', '/users', Users], ['Integrations', '/integrations', Network], ['System health', '/system-health', HeartPulse], ['Settings', '/settings', Settings],
 ] as const
 
-function Nav({ onNavigate }: { onNavigate?: () => void }) {
+function Nav({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const pathname = usePathname()
   return <nav className="nav" aria-label="Primary navigation">{items.map(([label, href, Icon]) => {
     const active = href === '/overview' ? pathname === href : pathname.startsWith(href)
-    return <Link key={href} href={href} onClick={onNavigate} className={`nav-link ${active ? 'active' : ''} ${label.startsWith('Chat') ? 'chat' : ''}`}><Icon aria-hidden size={21} />{label}</Link>
+    return <Link key={href} href={href} title={collapsed ? label : undefined} onClick={onNavigate} className={`nav-link ${active ? 'active' : ''} ${label.startsWith('Chat') ? 'chat' : ''}`}><Icon aria-hidden size={20} /><span>{label}</span></Link>
   })}</nav>
 }
 
-export function AppShell({ children, email }: { children: React.ReactNode; email?: string }) {
-  const [open, setOpen] = useState(false)
-  return <div className="shell"><aside className="sidebar"><div className="brand"><BrandMark />Caroline</div><Nav /><div className="staff"><span className="avatar">{email?.slice(0, 1).toUpperCase() ?? 'U'}</span><div><div className="staff-name">Signed-in user</div><div className="staff-email">{email ?? 'Authenticated workspace'}</div></div></div></aside><main className="main"><header className="mobile-bar"><button className="button ghost" onClick={() => setOpen(true)} aria-label="Open navigation"><Menu size={20} /></button><span className="mobile-brand"><BrandMark />Caroline</span><form action="/api/auth/logout" method="post"><button className="button ghost" aria-label="Sign out">Sign out</button></form></header><div className="sheet" hidden={!open}><div className="panel-head"><strong>Navigation</strong><button className="button ghost" onClick={() => setOpen(false)} aria-label="Close navigation"><X size={18} /></button></div><Nav onNavigate={() => setOpen(false)} /></div><header className="utility"><label className="search"><Landmark size={20} /><input aria-label="Search or type a command" placeholder="Search or type a command…" /></label><div className="utility-user"><ShieldCheck size={18} />Authenticated workspace<form action="/api/auth/logout" method="post"><button className="button ghost" type="submit">Sign out</button></form></div></header>{children}</main></div>
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return (parts.length > 1 ? `${parts[0][0]}${parts.at(-1)?.[0]}` : parts[0]?.slice(0, 2) || 'U').toUpperCase()
+}
+
+export function AppShell({ children, email, displayName, workspaceName, roleName }: { children: React.ReactNode; email?: string; displayName?: string; workspaceName?: string; roleName?: string }) {
+  const router = useRouter()
+  const searchRef = useRef<HTMLInputElement>(null)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const name = displayName?.trim() || email?.split('@')[0] || 'Workspace member'
+  const workspace = workspaceName ?? 'Authorized workspace'
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); searchRef.current?.focus() }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  function toggleSidebar() {
+    const next = !collapsed
+    setCollapsed(next)
+    localStorage.setItem('caroline-sidebar', next ? 'collapsed' : 'expanded')
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    localStorage.setItem('caroline-theme', next)
+  }
+
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = new FormData(event.currentTarget).get('q')?.toString().trim()
+    if (query) router.push(`/matters?q=${encodeURIComponent(query)}`)
+  }
+
+  return <div className={`shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
+    <aside className="sidebar">
+      <div className="brand-row"><Link href="/overview" className="brand" title="Caroline"><BrandMark /><span>Caroline</span></Link><button className="icon-button collapse-toggle" type="button" onClick={toggleSidebar} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>{collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button></div>
+      <div className="workspace-switcher" title={collapsed ? workspace : undefined}><BriefcaseBusiness size={18} /><span><small>Workspace</small><strong>{workspace}</strong></span>{!collapsed ? <ChevronDown size={16} aria-hidden /> : null}</div>
+      <Nav collapsed={collapsed} />
+      <div className="staff" title={collapsed ? `${name} · ${roleName ?? ''}` : undefined}><span className="avatar">{initials(name)}</span><div className="staff-copy"><div className="staff-name">{name}</div><div className="staff-role">{roleName ?? 'Workspace member'}</div><div className="staff-email">{email}</div></div></div>
+    </aside>
+    <main className="main">
+      <header className="mobile-bar"><button className="icon-button" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={20} /></button><Link href="/overview" className="mobile-brand"><BrandMark />Caroline</Link><button className="icon-button theme-toggle" onClick={toggleTheme} aria-label="Toggle color theme"><span className="theme-icon-light"><Moon size={19} /></span><span className="theme-icon-dark"><Sun size={19} /></span></button></header>
+      <div className="sheet" hidden={!mobileOpen}><div className="panel-head"><div><strong>{workspace}</strong><small>{name}</small></div><button className="icon-button" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={18} /></button></div><Nav onNavigate={() => setMobileOpen(false)} /></div>
+      <header className="utility">
+        <form className="search" role="search" onSubmit={submitSearch}><Search size={21} aria-hidden /><input ref={searchRef} name="q" aria-label="Search clients, matters, and documents" placeholder="Search clients, matters, documents…" /><kbd>⌘ K</kbd></form>
+        <div className="utility-actions"><button className="icon-button notification-button" type="button" aria-label="Notifications"><Bell size={20} /><span className="notification-dot" /></button><span className="utility-divider" /><button className="icon-button theme-toggle" type="button" onClick={toggleTheme} aria-label="Toggle color theme"><span className="theme-icon-light"><Moon size={21} /></span><span className="theme-icon-dark"><Sun size={21} /></span></button><Link className="ask-caroline" href="/chat"><Sparkles size={20} />Ask Caroline</Link><span className="utility-divider" /><div className="header-person"><span className="avatar compact">{initials(name)}</span><span><strong>{name}</strong><small>{workspace}</small></span></div><form action="/api/auth/logout" method="post"><button className="button ghost signout" type="submit">Sign out</button></form></div>
+      </header>
+      {children}
+    </main>
+  </div>
 }

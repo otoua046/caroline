@@ -9,5 +9,6 @@ export const documentInput = z.object({ matter_id: z.string().uuid(), name: z.st
 export const finalizeDocumentInput = z.object({ document_id: z.string().uuid() })
 export const statusInput = z.object({ task_id: z.string().uuid(), status: z.enum(['open', 'in_progress', 'blocked', 'completed']), blocker: z.string().trim().max(2_000).optional() })
 export const membershipInput = z.object({ membership_id: z.string().uuid(), role_slug: z.enum(['owner-managing-lawyer', 'lawyer', 'consultation-lawyer', 'backend-lawyer', 'case-manager', 'appointment-setter-intake', 'administrator']), status: z.enum(['active', 'suspended', 'revoked']) })
+export const profileInput = z.object({ display_name: z.string().trim().min(2).max(120) })
 export const accessInput = z.object({ target_id: z.string().uuid(), actor_id: z.string().uuid(), access_level: z.enum(['read', 'write', 'manage']).optional(), revoke: z.boolean().optional() })
-export const chatInput = z.object({ message: z.string().trim().min(1).max(8_000), matter_id: z.string().uuid().nullable().optional(), organization_id: z.string().uuid().nullable().optional() }).strict()
+export const chatInput = z.object({ message: z.string().trim().min(1).max(8_000), matter_id: z.string().uuid().nullable().optional(), organization_id: z.string().uuid().nullable().optional(), document_id: z.string().uuid().nullable().optional() }).strict()

@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   if (!allowRateLimit(user.id)) return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
   try {
     const input = chatInput.parse(await readBoundedJson(request, 16_000))
-    const authorization = await dashboardApi.rpc('authorize_chat_context', { p_matter_id: input.matter_id ?? undefined, p_organization_id: input.organization_id ?? undefined })
+    const authorization = await dashboardApi.rpc('authorize_chat_context', { p_matter_id: input.matter_id ?? undefined, p_organization_id: input.organization_id ?? undefined, p_document_id: input.document_id ?? undefined })
     const context = authorization.data as ChatAuthorization | null
     if (authorization.error || !context?.organization_id) return NextResponse.json({ error: 'This matter is not available for chat.' }, { status: 403 })
     if (!await hermesIsConstrained()) return NextResponse.json({ error: 'Chat is unavailable because the private assistant surface is not ready.' }, { status: 503 })

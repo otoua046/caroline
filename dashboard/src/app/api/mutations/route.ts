@@ -3,10 +3,10 @@ import { z } from 'zod'
 import { dashboardApi } from '@/lib/dashboard-api'
 import { readBoundedJson, sameOrigin } from '@/lib/security'
 import { getVerifiedUser } from '@/lib/supabase/server'
-import { accessInput, clientInput, deadlineInput, documentInput, finalizeDocumentInput, matterInput, membershipInput, noteInput, statusInput, taskInput } from '@/lib/schemas'
+import { accessInput, clientInput, deadlineInput, documentInput, finalizeDocumentInput, matterInput, membershipInput, noteInput, profileInput, statusInput, taskInput } from '@/lib/schemas'
 
 const requestSchema = z.object({
-  action: z.enum(['create_client', 'create_matter', 'create_task', 'update_task_status', 'create_deadline', 'register_document', 'finalize_document_upload', 'soft_delete_document', 'restore_document', 'create_note', 'update_membership', 'set_client_access', 'revoke_client_access', 'set_matter_access', 'revoke_matter_access']),
+  action: z.enum(['create_client', 'create_matter', 'create_task', 'update_task_status', 'create_deadline', 'register_document', 'finalize_document_upload', 'soft_delete_document', 'restore_document', 'create_note', 'update_membership', 'update_profile', 'set_client_access', 'revoke_client_access', 'set_matter_access', 'revoke_matter_access']),
   payload: z.unknown(),
 })
 export async function POST(request: NextRequest) {
@@ -28,12 +28,18 @@ export async function POST(request: NextRequest) {
       case 'restore_document': { const payload = finalizeDocumentInput.parse(body.payload); result = await dashboardApi.rpc('restore_document', { p_document_id: payload.document_id }); break }
       case 'create_note': { const payload = noteInput.parse(body.payload); result = await dashboardApi.rpc('create_note', { p_matter_id: payload.matter_id, p_body: payload.body }); break }
       case 'update_membership': { const payload = membershipInput.parse(body.payload); result = await dashboardApi.rpc('update_membership', { p_membership_id: payload.membership_id, p_role_slug: payload.role_slug, p_status: payload.status }); break }
+      case 'update_profile': { const payload = profileInput.parse(body.payload); result = await dashboardApi.rpc('update_current_actor_profile', { p_display_name: payload.display_name }); break }
       case 'set_client_access': { const payload = accessInput.parse(body.payload); if (!payload.access_level) return NextResponse.json({ error: 'An access level is required.' }, { status: 400 }); result = await dashboardApi.rpc('set_client_access', { p_client_id: payload.target_id, p_actor_id: payload.actor_id, p_access_level: payload.access_level }); break }
       case 'revoke_client_access': { const payload = accessInput.parse(body.payload); result = await dashboardApi.rpc('revoke_client_access', { p_client_id: payload.target_id, p_actor_id: payload.actor_id }); break }
       case 'set_matter_access': { const payload = accessInput.parse(body.payload); if (!payload.access_level) return NextResponse.json({ error: 'An access level is required.' }, { status: 400 }); result = await dashboardApi.rpc('set_matter_access', { p_matter_id: payload.target_id, p_actor_id: payload.actor_id, p_access_level: payload.access_level }); break }
       case 'revoke_matter_access': { const payload = accessInput.parse(body.payload); result = await dashboardApi.rpc('revoke_matter_access', { p_matter_id: payload.target_id, p_actor_id: payload.actor_id }); break }
     }
-    if (result.error) return NextResponse.json({ error: 'The request could not be completed.' }, { status: 400 })
+    if (result.error) {
+      const message = 'message' in result.error ? result.error.message : ''
+      if (body.action === 'update_membership' && message.includes('last active owner')) return NextResponse.json({ error: 'Invite another owner before changing the last active owner role.' }, { status: 409 })
+      if (body.action === 'update_membership' && message.includes('your own membership')) return NextResponse.json({ error: 'You cannot suspend or revoke your own membership.' }, { status: 409 })
+      return NextResponse.json({ error: 'The request could not be completed.' }, { status: 400 })
+    }
     return NextResponse.json({ data: result.data })
   } catch {
     return NextResponse.json({ error: 'The request could not be completed.' }, { status: 400 })
