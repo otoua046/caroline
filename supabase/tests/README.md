@@ -25,8 +25,9 @@ The client uploads to that exact private path, then calls
 `finalize_document_upload(p_document_id)`, which verifies the object through
 Storage RLS before recording the uploader, received timestamp, and initial
 version. Pending registrations are safe to clean up with a future retention job.
-Invitation creators submit a high-entropy token to `create_invitation`; only its
-SHA-256 hash is persisted. `accept_invitation` derives the user and email from
-the Auth JWT and atomically links the actor/membership. Generate committed
+Invitation creators submit a high-entropy token to `prepare_invitation`; only its
+SHA-256 hash is persisted and only a newly prepared record is delivered. A failed
+delivery is revoked through `mark_invitation_delivery_failed`. `accept_invitation`
+derives the user and email from the Auth JWT and atomically links the actor/membership. Generate committed
 TypeScript database types only after this migration is applied to the target
 project (or from a faithful local database); no hand-maintained types are used.

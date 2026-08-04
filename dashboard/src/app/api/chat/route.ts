@@ -6,7 +6,7 @@ import { allowRateLimit, readBoundedJson, sameOrigin } from '@/lib/security'
 import { getVerifiedUser } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { Json } from '@/lib/supabase/database.types'
-import { buildHermesPrompt, hasNoEnabledHermesToolsets, type ChatAuthorization, type HermesToolsetsResponse } from '@/lib/hermes-contract'
+import { buildHermesPrompt, hasNoEnabledHermesToolsets, hermesConnectionOutcome, organizationSessionKey, type ChatAuthorization, type HermesToolsetsResponse } from '@/lib/hermes-contract'
 
 async function recordServerAction(userId: string, sessionId: string, matterId: string | null, status: 'requested' | 'succeeded' | 'failed', idempotency: string, metadata: Json) {
   const admin = createAdminClient()
@@ -35,23 +35,29 @@ export async function POST(request: NextRequest) {
   if (!allowRateLimit(user.id)) return NextResponse.json({ error: 'Too many requests. Please wait a moment.' }, { status: 429 })
   try {
     const input = chatInput.parse(await readBoundedJson(request, 16_000))
-    const authorization = await dashboardApi.rpc('authorize_chat_context', { p_matter_id: input.matter_id ?? undefined })
+    const authorization = await dashboardApi.rpc('authorize_chat_context', { p_matter_id: input.matter_id ?? undefined, p_organization_id: input.organization_id ?? undefined })
     const context = authorization.data as ChatAuthorization | null
     if (authorization.error || !context?.organization_id) return NextResponse.json({ error: 'This matter is not available for chat.' }, { status: 403 })
     if (!await hermesIsConstrained()) return NextResponse.json({ error: 'Chat is unavailable because the private assistant surface is not ready.' }, { status: 503 })
-    const stableContext = context.matter_id ? `dashboard:${user.id}:${context.matter_id}` : `dashboard:${user.id}:organization`
+    const stableContext = context.matter_id ? `dashboard:${user.id}:${context.matter_id}` : organizationSessionKey(user.id, context.organization_id)
     const idempotency = crypto.randomUUID()
-    const mapped = await dashboardApi.rpc('map_dashboard_session', { p_client_session_id: stableContext, p_matter_id: context.matter_id ?? undefined })
+    const mapped = await dashboardApi.rpc('map_dashboard_session', { p_client_session_id: stableContext, p_matter_id: context.matter_id ?? undefined, p_organization_id: context.organization_id })
     if (mapped.error || typeof mapped.data !== 'string') return NextResponse.json({ error: 'Chat is unavailable because secure audit attribution could not be established.' }, { status: 503 })
     const dashboardSessionId = mapped.data
     if (!await recordServerAction(user.id, dashboardSessionId, context.matter_id ?? null, 'requested', idempotency, { source: 'dashboard' })) return NextResponse.json({ error: 'Chat is unavailable because secure audit attribution could not be established.' }, { status: 503 })
     const prompt = buildHermesPrompt(context, input.message)
-    const upstream = await fetch(chatUrl(env.hermesUrl!), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.hermesKey}`, 'X-Hermes-Session-Id': stableContext, 'X-Hermes-Session-Key': stableContext },
-      body: JSON.stringify({ model: 'hermes-agent', stream: true, messages: [{ role: 'user', content: prompt }] }),
-      signal: AbortSignal.timeout(60_000),
-    })
+    let upstream: Response
+    try {
+      upstream = await fetch(chatUrl(env.hermesUrl!), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.hermesKey}`, 'X-Hermes-Session-Id': stableContext, 'X-Hermes-Session-Key': stableContext },
+        body: JSON.stringify({ model: 'hermes-agent', stream: true, messages: [{ role: 'user', content: prompt }] }),
+        signal: AbortSignal.timeout(60_000),
+      })
+    } catch (error) {
+      await recordServerAction(user.id, dashboardSessionId, context.matter_id ?? null, 'failed', idempotency, { source: 'hermes', outcome: hermesConnectionOutcome(error) })
+      return NextResponse.json({ error: 'Caroline could not respond right now.' }, { status: 502 })
+    }
     if (!upstream.ok || !upstream.body) { await recordServerAction(user.id, dashboardSessionId, context.matter_id ?? null, 'failed', idempotency, { source: 'hermes', outcome: 'upstream_failure' }); return NextResponse.json({ error: 'Caroline could not respond right now.' }, { status: 502 }) }
     const hermesSessionId = upstream.headers.get('x-hermes-session-id')
     const reader = upstream.body.getReader(); let completed = false

@@ -27,12 +27,15 @@ done
 if "$fixture_toolset_list"; then
   body=$(sed -n '/^ssh -l sam caroline sh -s --/,$p' "$repo/deploy/scripts/deploy-runtime-identity.sh")
   [ "$(printf '%s\n' "$body" | grep -Fc 'platform_toolsets["api_server"] = ["no_mcp"]')" -eq 2 ]
-  [ "$(printf '%s\n' "$body" | grep -Fc 'type(value) is list and value == ["no_mcp"]')" -eq 2 ]
+  [ "$(printf '%s\n' "$body" | grep -Fc 'type(value) is list and value == ["no_mcp"]')" -eq 3 ]
+  [ "$(printf '%s\n' "$body" | grep -Fc 'api_server.get("max_concurrent_runs") != 2')" -eq 3 ]
+  [ "$(printf '%s\n' "$body" | grep -Fc 'gateway.api_server.max_concurrent_runs must equal 2')" -eq 3 ]
   printf '%s\n' "$body" | grep -Fq 'if resolved_toolsets or len(resolve_toolset("no_mcp")) != 0:'
-  [ "$(printf '%s\n' "$body" | grep -Fc 'include_default_mcp_servers=True')" -eq 2 ]
+  [ "$(printf '%s\n' "$body" | grep -Fc 'include_default_mcp_servers=True')" -eq 3 ]
+  printf '%s\n' "$body" | grep -Fq '# Final raw readback follows the final config save and config check.'
   ! printf '%s\n' "$body" | grep -Fq 'include_default_mcp_servers=False'
   ! printf '%s\n' "$body" | grep -Fq 'config set platform_toolsets.api_server'
-  echo 'Fixture passed: api_server toolsets are written as YAML [no_mcp] and proven to suppress native and default-MCP toolsets.'
+  echo 'Fixture passed: api_server toolsets are written as YAML [no_mcp] and each raw proof, including final saved config, requires exactly two concurrent runs and no default-MCP tools.'
   exit 0
 fi
 if "$fixture_runtime_restart"; then
@@ -155,6 +158,10 @@ config = load_config()
 value = config.get("platform_toolsets", {}).get("api_server") if isinstance(config, dict) else None
 if not (type(value) is list and value == ["no_mcp"]):
     raise SystemExit("api_server toolsets must be the list [no_mcp]")
+gateway = config.get("gateway", {}) if isinstance(config, dict) else {}
+api_server = gateway.get("api_server", {}) if isinstance(gateway, dict) else {}
+if api_server.get("max_concurrent_runs") != 2:
+    raise SystemExit("gateway.api_server.max_concurrent_runs must equal 2")
 resolved_toolsets = _get_platform_tools(config, "api_server", include_default_mcp_servers=True)
 if resolved_toolsets or len(resolve_toolset("no_mcp")) != 0:
     raise SystemExit("api_server resolved tool surface must contain zero tools")
@@ -284,6 +291,10 @@ config = load_config()
 value = config.get("platform_toolsets", {}).get("api_server") if isinstance(config, dict) else None
 if not (type(value) is list and value == ["no_mcp"]):
     raise SystemExit("api_server toolsets must be the list [no_mcp]")
+gateway = config.get("gateway", {}) if isinstance(config, dict) else {}
+api_server = gateway.get("api_server", {}) if isinstance(gateway, dict) else {}
+if api_server.get("max_concurrent_runs") != 2:
+    raise SystemExit("gateway.api_server.max_concurrent_runs must equal 2")
 resolved_toolsets = _get_platform_tools(config, "api_server", include_default_mcp_servers=True)
 if resolved_toolsets or len(resolve_toolset("no_mcp")) != 0:
     raise SystemExit("api_server resolved tool surface must contain zero tools")
@@ -297,6 +308,24 @@ if docker exec "$container" test -e /opt/data/.env; then
   docker exec "$container" chmod 0600 /opt/data/.env
 fi
 docker exec "$container" "$hermes" config check
+# Final raw readback follows the final config save and config check.
+docker exec -i "$container" /opt/hermes/.venv/bin/python - <<'PY'
+from hermes_cli.config import load_config
+from hermes_cli.tools_config import _get_platform_tools
+from toolsets import resolve_toolset
+
+config = load_config()
+value = config.get("platform_toolsets", {}).get("api_server") if isinstance(config, dict) else None
+if not (type(value) is list and value == ["no_mcp"]):
+    raise SystemExit("api_server toolsets must be the list [no_mcp]")
+gateway = config.get("gateway", {}) if isinstance(config, dict) else {}
+api_server = gateway.get("api_server", {}) if isinstance(gateway, dict) else {}
+if api_server.get("max_concurrent_runs") != 2:
+    raise SystemExit("gateway.api_server.max_concurrent_runs must equal 2")
+resolved_toolsets = _get_platform_tools(config, "api_server", include_default_mcp_servers=True)
+if resolved_toolsets or len(resolve_toolset("no_mcp")) != 0:
+    raise SystemExit("api_server resolved tool surface must contain zero tools")
+PY
 # `up -d` does not recreate an unchanged service, so explicitly reload the mutated runtime config.
 docker compose -f /home/sam/caroline/docker-compose.yml -f "$override_live" restart "$container"
 # Wait up to 40 seconds for the restarted loopback API. The bearer key never leaves this no-trace subshell.

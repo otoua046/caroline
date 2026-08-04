@@ -1,5 +1,5 @@
 begin;
-select plan(112);
+select plan(143);
 
 -- Test identities are real auth rows, so the actor mapping FK is exercised.
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -26,10 +26,11 @@ insert into legal_ops.organization_memberships (id, organization_id, actor_id, r
 insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '22000000-0000-0000-0000-000000000002', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '20000000-0000-0000-0000-000000000002', id from legal_ops.roles where slug = 'lawyer';
 insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '33000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '30000000-0000-0000-0000-000000000003', id from legal_ops.roles where slug = 'client-reserved';
 insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '40000000-0000-0000-0000-000000000004', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '40000000-0000-0000-0000-000000000004', id from legal_ops.roles where slug = 'lawyer';
+insert into legal_ops.organization_memberships (id, organization_id, actor_id, role_id) select '50000000-0000-0000-0000-000000000006', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '10000000-0000-0000-0000-000000000001', id from legal_ops.roles where slug = 'client-reserved';
 insert into legal_ops.clients (id, organization_id, display_name, created_by_actor_id) values
  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','A Client','10000000-0000-0000-0000-000000000001'),
  ('bbbbbbbb-0000-0000-0000-000000000001','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','B Client',null);
-insert into legal_ops.matter_types (id, organization_id, slug, name) values ('aaaaaaaa-0000-0000-0000-000000000010','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','family-class','Family Class');
+insert into legal_ops.matter_types (id, organization_id, slug, name) values ('aaaaaaaa-0000-0000-0000-000000000010','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','family-class','Family Class'), ('00000000-0000-0000-0000-000000000010',null,'global-template','Global template');
 insert into legal_ops.matters (id, organization_id, client_id, matter_type_id, reference_number, title, created_by_actor_id) values
  ('aaaaaaaa-0000-0000-0000-000000000002','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000010','A-1','A Matter','10000000-0000-0000-0000-000000000001'),
  ('bbbbbbbb-0000-0000-0000-000000000002','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','bbbbbbbb-0000-0000-0000-000000000001',null,'B-1','B Matter',null);
@@ -39,9 +40,12 @@ insert into legal_ops.matter_access (organization_id, matter_id, actor_id, acces
 insert into legal_ops.document_requirements (id, organization_id, matter_id, document_type, status) values
  ('aaaaaaaa-0000-0000-0000-000000000006','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','aaaaaaaa-0000-0000-0000-000000000002','passport','requested'),
  ('bbbbbbbb-0000-0000-0000-000000000006','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','bbbbbbbb-0000-0000-0000-000000000002','passport','requested');
-insert into legal_ops.dashboard_sessions (id, organization_id, actor_id, matter_id, client_session_id) values ('50000000-0000-0000-0000-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '10000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000002', 'service-action-test');
+insert into legal_ops.dashboard_sessions (id, organization_id, actor_id, matter_id, client_session_id) values ('50000000-0000-0000-0000-000000000005', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '10000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000002', 'service-action-test'), ('50000000-0000-0000-0000-000000000009', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '10000000-0000-0000-0000-000000000001', null, 'explicit-org-session');
 insert into legal_ops.notes (organization_id, client_id, matter_id, body, visibility, created_by_actor_id) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002','Internal only','internal','10000000-0000-0000-0000-000000000001');
 insert into legal_ops.documents (id, organization_id, client_id, matter_id, document_requirement_id, document_type, title, original_filename, storage_bucket, storage_path, created_by_actor_id) values ('aaaaaaaa-0000-0000-0000-000000000003','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000006','passport','Passport','passport.pdf','matter-documents','organizations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/clients/aaaaaaaa-0000-0000-0000-000000000001/matters/aaaaaaaa-0000-0000-0000-000000000002/passport/aaaaaaaa-0000-0000-0000-000000000003-passport.pdf','10000000-0000-0000-0000-000000000001');
+insert into legal_ops.documents (id, organization_id, client_id, matter_id, document_type, title, original_filename, storage_bucket, storage_path, created_by_actor_id) values ('aaaaaaaa-0000-0000-0000-000000000007','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002','passport','Passport replacement','passport-v2.pdf','matter-documents','organizations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/clients/aaaaaaaa-0000-0000-0000-000000000001/matters/aaaaaaaa-0000-0000-0000-000000000002/passport/aaaaaaaa-0000-0000-0000-000000000007-passport-v2.pdf','10000000-0000-0000-0000-000000000001');
+insert into legal_ops.document_versions (id, organization_id, document_id, version_number, storage_bucket, storage_path, original_filename) values ('aaaaaaaa-0000-0000-0000-000000000008','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','aaaaaaaa-0000-0000-0000-000000000007',1,'matter-documents','organizations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/clients/aaaaaaaa-0000-0000-0000-000000000001/matters/aaaaaaaa-0000-0000-0000-000000000002/passport/aaaaaaaa-0000-0000-0000-000000000007-v1.pdf','passport-v2.pdf');
+update legal_ops.documents set deleted_at = now() where id = 'aaaaaaaa-0000-0000-0000-000000000007';
 insert into storage.objects (bucket_id, name) values ('matter-documents','organizations/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/clients/aaaaaaaa-0000-0000-0000-000000000001/matters/aaaaaaaa-0000-0000-0000-000000000002/passport/aaaaaaaa-0000-0000-0000-000000000003-passport.pdf');
 
 -- Relational invariants are tested as the database owner so failures prove the
@@ -51,9 +55,12 @@ select throws_ok($$ insert into legal_ops.matter_access (organization_id, matter
 select throws_ok($$ insert into legal_ops.matters (organization_id, client_id, reference_number, title) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','aaaaaaaa-0000-0000-0000-000000000001','FORGED-1','Forged matter') $$, '23503', NULL, 'forged organization is rejected for matter client parent');
 select throws_ok($$ insert into legal_ops.documents (organization_id, client_id, matter_id, document_type, title, original_filename, storage_bucket, storage_path) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','bbbbbbbb-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000002','passport','Forged document','forged.pdf','matter-documents','forged/document.pdf') $$, '23503', NULL, 'forged organization is rejected for document matter parent');
 select throws_ok($$ insert into legal_ops.document_versions (organization_id, document_id, version_number, storage_bucket, storage_path, original_filename) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','aaaaaaaa-0000-0000-0000-000000000003',1,'matter-documents','forged/version.pdf','forged.pdf') $$, '23503', NULL, 'forged organization is rejected for document version parent');
-select throws_ok($$ insert into legal_ops.dashboard_sessions (organization_id, actor_id, matter_id, client_session_id) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','10000000-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','forged-session') $$, '23503', NULL, 'forged organization is rejected for dashboard session actor parent');
+select throws_ok($$ insert into legal_ops.dashboard_sessions (organization_id, actor_id, matter_id, client_session_id) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','20000000-0000-0000-0000-000000000002','bbbbbbbb-0000-0000-0000-000000000002','forged-session') $$, '23503', NULL, 'forged organization is rejected for dashboard session actor parent');
 select throws_ok($$ insert into legal_ops.documents (organization_id, client_id, matter_id, document_requirement_id, document_type, title, original_filename, storage_bucket, storage_path) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','bbbbbbbb-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000006','passport','Forged requirement document','forged-requirement.pdf','matter-documents','forged/requirement.pdf') $$, '23503', NULL, 'forged organization is rejected for document requirement parent');
-select is((select count(*)::integer from pg_constraint where connamespace = 'legal_ops'::regnamespace and contype = 'f' and conname like '%_organization_fk'), 65, 'organization-scoped composite foreign key matrix is installed');
+select throws_ok($$ update legal_ops.organization_memberships set invited_by_actor_id = '20000000-0000-0000-0000-000000000002' where id = '40000000-0000-0000-0000-000000000004' $$, '23503', NULL, 'forged organization is rejected for membership inviter');
+select throws_ok($$ update legal_ops.documents set current_version_id = 'aaaaaaaa-0000-0000-0000-000000000008' where id = 'aaaaaaaa-0000-0000-0000-000000000003' $$, '23503', NULL, 'document current version must belong to the same document and organization');
+select throws_ok($$ insert into legal_ops.matters (organization_id, client_id, matter_type_id, reference_number, title) values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','bbbbbbbb-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000010','GLOBAL-1','Forged global type matter') $$, '23503', NULL, 'global matter types cannot be attached to an organization-scoped matter');
+select is((select count(*)::integer from pg_constraint where connamespace = 'legal_ops'::regnamespace and contype = 'f' and conname like '%_organization_fk'), 66, 'organization-scoped composite foreign key matrix is installed');
 
 set local role authenticated;
 set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
@@ -61,8 +68,10 @@ select is((select count(*)::integer from legal_ops.matters), 0, 'staff without a
 select is((select count(*)::integer from legal_ops.clients where id = 'bbbbbbbb-0000-0000-0000-000000000001'), 0, 'cross-organization access is denied');
 select throws_ok($$ select dashboard_api.authorize_chat_context('bbbbbbbb-0000-0000-0000-000000000002') $$, '42501', 'not authorized for matter', 'unauthorized matter chat context is denied');
 select throws_ok($$ select dashboard_api.map_dashboard_session('untrusted-session', 'bbbbbbbb-0000-0000-0000-000000000002') $$, '42501', 'not authorized for matter', 'dashboard session cannot grant unauthorized matter access');
+select throws_ok($$ select dashboard_api.authorize_chat_context() $$, '42501', 'active organization context is required', 'organization-level chat context requires an explicit organization');
 select is((select count(*)::integer from storage.objects where bucket_id = 'matter-documents'), 0, 'unauthorized user cannot select a document Storage object');
 select is(dashboard_api.get_user_documents(), '[]'::jsonb, 'staff without a grant cannot list document metadata');
+select throws_ok($$ select dashboard_api.get_document_download_manifest('aaaaaaaa-0000-0000-0000-000000000003') $$, '42501', 'document not found or not authorized', 'staff without a grant cannot resolve a document download manifest');
 select is(dashboard_api.get_user_consultations(), '[]'::jsonb, 'staff without a grant cannot list consultations');
 select is(dashboard_api.get_users_and_access(), '[]'::jsonb, 'viewer without members.manage cannot enumerate users or access grants');
 select throws_ok($$ select dashboard_api.update_membership('11000000-0000-0000-0000-000000000001', 'lawyer', 'active') $$, '42501', 'not authorized', 'unprivileged user cannot manage memberships');
@@ -85,9 +94,18 @@ select lives_ok($$ select dashboard_api.finalize_document_upload('aaaaaaaa-0000-
 select is((select status from legal_ops.document_requirements where id = 'aaaaaaaa-0000-0000-0000-000000000006'), 'received', 'finalization marks the linked requested requirement received');
 select is((dashboard_api.get_document_readiness('aaaaaaaa-0000-0000-0000-000000000002')->0->>'document_id')::uuid, 'aaaaaaaa-0000-0000-0000-000000000003'::uuid, 'authorized matter readiness includes the linked uploaded document');
 select is((dashboard_api.get_user_documents()->0->>'document_requirement_id')::uuid, 'aaaaaaaa-0000-0000-0000-000000000006'::uuid, 'document list exposes the explicit requirement link');
+select is(dashboard_api.get_user_documents()->0 ? 'storage_path', false, 'document list does not expose a Storage path');
+select is(dashboard_api.get_user_documents()->0 ? 'bucket', false, 'document list does not expose a Storage bucket');
 select is((dashboard_api.get_user_documents()->0->'version_history'->0->>'version_number')::integer, 1, 'document list includes RLS-safe newest-first version history');
 select is(dashboard_api.get_user_documents()->0->'version_history'->0 ? 'storage_path', false, 'document version history does not expose Storage paths or signed URLs');
 select is((dashboard_api.get_matter_workspace('aaaaaaaa-0000-0000-0000-000000000002')->'documents'->0->'version_history'->0->>'filename'), 'passport.pdf', 'matter workspace includes document version history');
+select is((dashboard_api.get_matter_workspace('aaaaaaaa-0000-0000-0000-000000000002')->'documents'->0) ? 'storage_path', false, 'matter workspace documents do not expose Storage paths');
+select is((dashboard_api.get_matter_workspace('aaaaaaaa-0000-0000-0000-000000000002')->'documents'->0) ? 'bucket', false, 'matter workspace documents do not expose Storage buckets');
+select is((dashboard_api.get_deleted_documents()->0) ? 'storage_path', false, 'deleted document list does not expose Storage paths');
+select is((dashboard_api.get_deleted_documents()->0) ? 'bucket', false, 'deleted document list does not expose Storage buckets');
+select is((dashboard_api.get_document_download_manifest('aaaaaaaa-0000-0000-0000-000000000003')->>'id')::uuid, 'aaaaaaaa-0000-0000-0000-000000000003'::uuid, 'authorized user can resolve only the requested document download manifest');
+select is(dashboard_api.get_document_download_manifest('aaaaaaaa-0000-0000-0000-000000000003') ? 'storage_path', true, 'authorized download manifest exposes the exact private Storage path');
+select is(dashboard_api.get_document_download_manifest('aaaaaaaa-0000-0000-0000-000000000003') ? 'bucket', true, 'authorized download manifest exposes the private Storage bucket');
 select lives_ok($$ select dashboard_api.create_task('aaaaaaaa-0000-0000-0000-000000000002', 'Await client passport', null, null, 'Waiting for passport copy') $$, 'task with blocker starts blocked');
 select is((select status from legal_ops.tasks where title = 'Await client passport'), 'blocked', 'task blocker contract marks a blocked task');
 select lives_ok($$ select dashboard_api.create_task('aaaaaaaa-0000-0000-0000-000000000002', 'Urgent filing', null, null, null, 'urgent') $$, 'task creation accepts a validated priority');
@@ -100,6 +118,8 @@ select lives_ok($$ select dashboard_api.update_task_status((select id from legal
 select throws_ok($$ select dashboard_api.update_task_status((select id from legal_ops.tasks where title = 'Await client passport'), 'blocked') $$, '22023', 'blocked tasks require blocker detail', 'a cleared blocker cannot transition back to blocked without detail');
 set local request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 select is((select count(*)::integer from storage.objects where bucket_id = 'matter-documents'), 1, 'authorized reader can retrieve an uploaded object');
+set local request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
+select throws_ok($$ select dashboard_api.get_document_download_manifest('aaaaaaaa-0000-0000-0000-000000000003') $$, '42501', 'document not found or not authorized', 'cross-organization user cannot resolve a document download manifest');
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select lives_ok($$ select dashboard_api.soft_delete_document('aaaaaaaa-0000-0000-0000-000000000003') $$, 'authorized staff can soft-delete document metadata');
 set local request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
@@ -110,7 +130,7 @@ set local request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 select is((select count(*)::integer from storage.objects where bucket_id = 'matter-documents'), 1, 'restored uploaded document objects are readable again');
 
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
-select throws_ok($$ select dashboard_api.record_agent_action('aaaaaaaa-0000-0000-0000-000000000002', 'test.safe_activity', 'succeeded') $$, '42501', 'permission denied for function record_agent_action', 'browser cannot record agent actions');
+select is(to_regprocedure('dashboard_api.record_agent_action(uuid,text,text,jsonb,jsonb,text,uuid)'), null::regprocedure, 'ambiguous browser agent action writer is not exposed');
 select throws_ok($$ select dashboard_api.record_server_agent_action('11111111-1111-1111-1111-111111111111', 'ffffffff-ffff-ffff-ffff-ffffffffffff', 'test.server_spoof', 'requested', 'aaaaaaaa-0000-0000-0000-000000000002') $$, '42501', 'permission denied for function record_server_agent_action', 'browser cannot invoke service-only agent action writer');
 select is(has_function_privilege('authenticated', 'legal_ops.record_server_agent_action(uuid,uuid,text,text,uuid,jsonb,text,text)'::regprocedure, 'execute'), false, 'authenticated has no private server action writer privilege');
 select is(dashboard_api.get_recent_caroline_actions(), '[]'::jsonb, 'activity list is safely empty without a server-recorded action');
@@ -122,6 +142,11 @@ select is((dashboard_api.get_user_matters()->0->>'matter_type_id')::uuid, 'aaaaa
 select is(dashboard_api.get_user_matters()->0->>'matter_type_name', 'Family Class', 'matter list exposes matter type name');
 select is(dashboard_api.get_user_matters()->0->'assigned_staff'->0->>'actor_id', '10000000-0000-0000-0000-000000000001', 'staff matter list exposes only authorized assigned-staff summary');
 select lives_ok($$ select dashboard_api.get_user_consultations() $$, 'owner can execute consultation list');
+select is(jsonb_array_length(dashboard_api.get_user_organizations()), 2, 'multi-organization user receives an explicit active organization selector');
+select is((dashboard_api.authorize_chat_context(null, 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb')->>'organization_id')::uuid, 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'::uuid, 'organization-level chat context uses the explicit selected organization');
+select lives_ok($$ select dashboard_api.map_dashboard_session('explicit-org-session', null, 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, 'explicit organization-level session is mapped without ambiguity');
+select throws_ok($$ select dashboard_api.authorize_chat_context('aaaaaaaa-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, '22023', 'organization does not match matter', 'chat context rejects a supplied organization that mismatches the matter');
+select throws_ok($$ select dashboard_api.map_dashboard_session('mismatched-org-session', 'aaaaaaaa-0000-0000-0000-000000000002', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') $$, '22023', 'organization does not match matter', 'session mapping rejects a supplied organization that mismatches the matter');
 select lives_ok($$ select dashboard_api.get_user_documents() $$, 'owner can execute document metadata list');
 select lives_ok($$ select dashboard_api.get_users_and_access() $$, 'owner can execute users and access list');
 select lives_ok($$ select dashboard_api.get_client_workspace('aaaaaaaa-0000-0000-0000-000000000001') $$, 'owner can execute enriched client workspace');
@@ -150,27 +175,43 @@ select lives_ok($$ select dashboard_api.revoke_matter_access('aaaaaaaa-0000-0000
 select is((select count(*)::integer from legal_ops.matter_access where matter_id = 'aaaaaaaa-0000-0000-0000-000000000002' and actor_id = '20000000-0000-0000-0000-000000000002'), 0, 'revoked matter access no longer exists');
 select is((dashboard_api.register_document('aaaaaaaa-0000-0000-0000-000000000002', 'identity', 'Identity document', 'matter-documents', 'identity.pdf', 'application/pdf', 42, 'abc123', 'confidential')->>'upload_status'), 'pending', 'document registration returns a pending upload manifest without a false upload record');
 select throws_ok($$ select dashboard_api.finalize_document_upload((select id from legal_ops.documents where original_filename = 'identity.pdf' limit 1)) $$, '42501', 'matching private object is not available', 'finalization fails before the private object exists');
+select is((dashboard_api.register_document('aaaaaaaa-0000-0000-0000-000000000002', 'metadata-check', 'Metadata check', 'matter-documents', 'metadata.pdf', 'application/pdf', 42, null, 'confidential')->>'upload_status'), 'pending', 'metadata integrity test document is registered pending');
+select lives_ok($$ insert into storage.objects (bucket_id, name, metadata) select storage_bucket, storage_path, '{"size":41,"mimetype":"text/plain"}'::jsonb from legal_ops.documents where original_filename = 'metadata.pdf' $$, 'writer can stage a matching private pending object with Storage metadata');
+select throws_ok($$ select dashboard_api.finalize_document_upload((select id from legal_ops.documents where original_filename = 'metadata.pdf')) $$, '22023', 'uploaded object size does not match registered document', 'finalization rejects a Storage size mismatch');
+reset role;
+update storage.objects set metadata = '{"mimetype":"application/pdf"}'::jsonb where name = (select storage_path from legal_ops.documents where original_filename = 'metadata.pdf');
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select throws_ok($$ select dashboard_api.finalize_document_upload((select id from legal_ops.documents where original_filename = 'metadata.pdf')) $$, '22023', 'uploaded object metadata is missing size', 'finalization fails closed when registered size metadata is absent');
+reset role;
+update storage.objects set metadata = '{"size":42,"mimetype":"text/plain"}'::jsonb where name = (select storage_path from legal_ops.documents where original_filename = 'metadata.pdf');
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select throws_ok($$ select dashboard_api.finalize_document_upload((select id from legal_ops.documents where original_filename = 'metadata.pdf')) $$, '22023', 'uploaded object MIME type does not match registered document', 'finalization rejects a Storage MIME type mismatch');
+select is((dashboard_api.register_document('aaaaaaaa-0000-0000-0000-000000000002', 'metadata-mime', 'Metadata MIME check', 'matter-documents', 'metadata-mime.pdf', 'application/pdf', null, null, 'confidential')->>'upload_status'), 'pending', 'missing MIME metadata test document is registered pending');
+select lives_ok($$ insert into storage.objects (bucket_id, name, metadata) select storage_bucket, storage_path, '{"size":42}'::jsonb from legal_ops.documents where original_filename = 'metadata-mime.pdf' $$, 'writer can stage a pending object missing MIME metadata');
+select throws_ok($$ select dashboard_api.finalize_document_upload((select id from legal_ops.documents where original_filename = 'metadata-mime.pdf')) $$, '22023', 'uploaded object metadata is missing MIME type', 'finalization fails closed when registered MIME metadata is absent');
 select is((select actor_id from legal_ops.audit_events where entity_type = 'documents' and entity_id = (select id from legal_ops.documents where original_filename = 'identity.pdf' limit 1) order by occurred_at desc limit 1), '10000000-0000-0000-0000-000000000001'::uuid, 'audit attribution is derived from the authenticated actor');
 
 set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 set local request.jwt.claim.email = 'limited.test@example.invalid';
-select throws_ok($$ select dashboard_api.create_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'valid-invitation-token-01234567', now() + interval '1 day') $$, '42501', 'not authorized', 'user without members.manage cannot create an invitation');
+select throws_ok($$ select dashboard_api.prepare_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'valid-invitation-token-01234567', now() + interval '1 day') $$, '42501', 'not authorized', 'user without members.manage cannot create an invitation');
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claim.email = 'owner.test@example.invalid';
-select lives_ok($$ select dashboard_api.create_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'valid-invitation-token-01234567', now() + interval '1 day') $$, 'membership manager can create a hashed pending invitation');
-select lives_ok($$ select dashboard_api.create_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'retry-invitation-token-0123456789', now() + interval '2 days') $$, 'invitation retry rotates the same pending invitation without returning its token');
+select is((dashboard_api.prepare_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'valid-invitation-token-01234567', now() + interval '1 day')->>'should_send')::boolean, true, 'first invitation preparation creates one pending delivery');
+select is((dashboard_api.prepare_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'retry-invitation-token-0123456789', now() + interval '2 days')->>'should_send')::boolean, false, 'repeat invitation preparation is an idempotent no-op');
 select is((select count(*)::integer from legal_ops.invitations where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and email = 'client.test@example.invalid' and status = 'pending'), 1, 'invitation retry leaves one pending invitation');
-select is((select invitation_token_hash = encode(extensions.digest('retry-invitation-token-0123456789', 'sha256'), 'hex') from legal_ops.invitations where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and email = 'client.test@example.invalid' and status = 'pending'), true, 'invitation retry replaces the stored hash with the rotated token hash');
+select is((select invitation_token_hash = encode(extensions.digest('valid-invitation-token-01234567', 'sha256'), 'hex') from legal_ops.invitations where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and email = 'client.test@example.invalid' and status = 'pending'), true, 'repeat preparation never rotates the pending invitation token');
 set local request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 set local request.jwt.claim.email = 'client.test@example.invalid';
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","email":"client.test@example.invalid","role":"authenticated"}';
-select is((dashboard_api.accept_invitation('retry-invitation-token-0123456789')->>'organization_id')::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'acceptance derives organization and role from the matched JWT email invitation');
-select throws_ok($$ select dashboard_api.accept_invitation('retry-invitation-token-0123456789') $$, '42501', 'invalid, expired, or consumed invitation', 'accepted invitation tokens cannot be replayed');
+select is((dashboard_api.accept_invitation('valid-invitation-token-01234567')->>'organization_id')::uuid, 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid, 'acceptance derives organization and role from the matched JWT email invitation');
+select throws_ok($$ select dashboard_api.accept_invitation('valid-invitation-token-01234567') $$, '42501', 'invalid, expired, or consumed invitation', 'accepted invitation tokens cannot be replayed');
 
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claim.email = 'owner.test@example.invalid';
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"owner.test@example.invalid","role":"authenticated"}';
-select lives_ok($$ select dashboard_api.create_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'other-org.test@example.invalid', 'lawyer', 'email-mismatch-token-0123456789', now() + interval '1 day') $$, 'membership manager can issue a separate pending invitation');
+select lives_ok($$ select dashboard_api.prepare_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'other-org.test@example.invalid', 'lawyer', 'email-mismatch-token-0123456789', now() + interval '1 day') $$, 'membership manager can issue a separate pending invitation');
 set local request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 set local request.jwt.claim.email = 'client.test@example.invalid';
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","email":"client.test@example.invalid","role":"authenticated"}';
@@ -178,7 +219,9 @@ select throws_ok($$ select dashboard_api.accept_invitation('email-mismatch-token
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claim.email = 'owner.test@example.invalid';
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"owner.test@example.invalid","role":"authenticated"}';
-select lives_ok($$ select dashboard_api.create_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'other-org.test@example.invalid', 'lawyer', 'expired-token-value-0123456789', now() + interval '1 day') $$, 'membership manager can issue an invitation that later expires');
+select lives_ok($$ select dashboard_api.mark_invitation_delivery_failed((select id from legal_ops.invitations where invitation_token_hash = encode(extensions.digest('email-mismatch-token-0123456789', 'sha256'), 'hex'))) $$, 'delivery failure revokes only the prepared pending invitation');
+select is((select status from legal_ops.invitations where invitation_token_hash = encode(extensions.digest('email-mismatch-token-0123456789', 'sha256'), 'hex')), 'revoked', 'delivery failure cleanup leaves no pending invitation');
+select lives_ok($$ select dashboard_api.prepare_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'other-org.test@example.invalid', 'lawyer', 'expired-token-value-0123456789', now() + interval '1 day') $$, 'delivery failure cleanup enables a fresh preparation');
 reset role;
 update legal_ops.invitations set expires_at = now() - interval '1 minute' where invitation_token_hash = encode(extensions.digest('expired-token-value-0123456789', 'sha256'), 'hex');
 set local role authenticated;
@@ -190,7 +233,7 @@ select throws_ok($$ select dashboard_api.accept_invitation('expired-token-value-
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claim.email = 'owner.test@example.invalid';
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"owner.test@example.invalid","role":"authenticated"}';
-select lives_ok($$ select dashboard_api.create_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'stale-revoked-token-0123456789', now() + interval '1 day') $$, 'membership manager can issue a follow-up invitation before revocation');
+select lives_ok($$ select dashboard_api.prepare_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'stale-revoked-token-0123456789', now() + interval '1 day') $$, 'membership manager can issue a follow-up invitation before revocation');
 select lives_ok($$ select dashboard_api.update_membership((select id from legal_ops.organization_memberships where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and actor_id = '30000000-0000-0000-0000-000000000003'), 'lawyer', 'revoked') $$, 'membership revocation invalidates a pending invitation atomically');
 select is((select status from legal_ops.invitations where invitation_token_hash = encode(extensions.digest('stale-revoked-token-0123456789', 'sha256'), 'hex')), 'revoked', 'revocation marks the pending invitation revoked');
 set local request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
@@ -200,7 +243,7 @@ select throws_ok($$ select dashboard_api.accept_invitation('stale-revoked-token-
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claim.email = 'owner.test@example.invalid';
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","email":"owner.test@example.invalid","role":"authenticated"}';
-select lives_ok($$ select dashboard_api.create_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'reinvite-token-value-0123456789', now() + interval '1 day') $$, 'membership manager can re-invite after a revocation');
+select lives_ok($$ select dashboard_api.prepare_invitation('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'client.test@example.invalid', 'lawyer', 'reinvite-token-value-0123456789', now() + interval '1 day') $$, 'membership manager can re-invite after a revocation');
 set local request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 set local request.jwt.claim.email = 'client.test@example.invalid';
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","email":"client.test@example.invalid","role":"authenticated"}';
@@ -209,7 +252,8 @@ select is((dashboard_api.accept_invitation('reinvite-token-value-0123456789')->>
 reset role;
 set local role service_role;
 select lives_ok($$ select dashboard_api.record_server_agent_action('11111111-1111-1111-1111-111111111111', '50000000-0000-0000-0000-000000000005', 'test.server_action', 'succeeded', 'aaaaaaaa-0000-0000-0000-000000000002') $$, 'service role can write a validated server agent action');
-select lives_ok($$ select dashboard_api.record_server_agent_action(p_actor_auth_user_id => '11111111-1111-1111-1111-111111111111', p_dashboard_session_id => '50000000-0000-0000-0000-000000000005', p_action_type => 'test.organization_action', p_status => 'succeeded') $$, 'service role can write an organization-level action without a matter id');
+select throws_ok($$ select dashboard_api.record_server_agent_action(p_actor_auth_user_id => '11111111-1111-1111-1111-111111111111', p_dashboard_session_id => '50000000-0000-0000-0000-000000000005', p_action_type => 'test.organization_action_spoof', p_status => 'succeeded') $$, '42501', 'dashboard session is not authorized for this server action', 'matter-scoped server session cannot be mislabeled organization-level');
+select lives_ok($$ select dashboard_api.record_server_agent_action(p_actor_auth_user_id => '11111111-1111-1111-1111-111111111111', p_dashboard_session_id => '50000000-0000-0000-0000-000000000009', p_action_type => 'test.organization_action', p_status => 'succeeded') $$, 'service role can write an organization-level action through an organization-level session');
 reset role;
 set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';

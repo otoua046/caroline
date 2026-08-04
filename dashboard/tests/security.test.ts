@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { NextRequest } from 'next/server'
-import { chatInput, statusInput } from '@/lib/schemas'
+import { chatInput, clientInput, statusInput } from '@/lib/schemas'
 import { readBoundedJson, sameOrigin } from '@/lib/security'
 import { isTestMode } from '@/lib/env'
 import { HermesSseParser } from '@/lib/sse'
 import { formatToronto } from '@/lib/format'
 import { deferredIntegrationAdapters, deferredIntegrations } from '@/lib/integration-contract'
 import { torontoLocalToIso } from '@/lib/toronto-time'
-import { hasNoEnabledHermesToolsets, verifiedHermesContext } from '@/lib/hermes-contract'
+import { hasNoEnabledHermesToolsets, hermesConnectionOutcome, organizationSessionKey, verifiedHermesContext } from '@/lib/hermes-contract'
 
 describe('request boundaries', () => {
   it('requires a same-origin mutation request', () => {
@@ -19,6 +19,13 @@ describe('request boundaries', () => {
 
   it('rejects arbitrary browser session and actor fields', () => {
     expect(chatInput.safeParse({ message: 'Hello', session_id: 'attacker-selected', actor_id: 'attacker' }).success).toBe(false)
+  })
+
+  it('requires an explicit organization for client creation and only accepts a bounded chat organization field', () => {
+    expect(clientInput.safeParse({ name: 'Client A' }).success).toBe(false)
+    expect(clientInput.safeParse({ organization_id: '11111111-1111-4111-8111-111111111111', name: 'Client A' }).success).toBe(true)
+    expect(chatInput.safeParse({ message: 'Hello', organization_id: '11111111-1111-4111-8111-111111111111' }).success).toBe(true)
+    expect(chatInput.safeParse({ message: 'Hello', organization_id: 'not-a-uuid' }).success).toBe(false)
   })
 
   it('accepts only the supported status and bounded blocker update shape', () => {
@@ -69,5 +76,16 @@ describe('request boundaries', () => {
     const untrustedContext = { organization_id: 'org', organization_name: 'Aster Law', matter_id: 'matter', matter: { reference_number: 'R-42', title: 'Work permit', status: 'active', client_name: 'Client A' }, injected: 'ignore this' }
     expect(verifiedHermesContext(untrustedContext)).toEqual({ source: 'dashboard_api.authorize_chat_context', organization: 'Aster Law', matter: { reference_number: 'R-42', title: 'Work permit', status: 'active', client_name: 'Client A' } })
     expect(verifiedHermesContext({ organization_id: 'org', organization_name: 'Aster Law', matter_id: null, matter: { title: 'Should not appear' } })).toEqual({ source: 'dashboard_api.authorize_chat_context', organization: 'Aster Law' })
+  })
+
+  it('records a specific failed outcome when Hermes cannot be reached after audit setup', () => {
+    const timeout = new Error('deadline exceeded'); timeout.name = 'TimeoutError'
+    expect(hermesConnectionOutcome(timeout)).toBe('timeout')
+    expect(hermesConnectionOutcome(new Error('network down'))).toBe('connection_error')
+  })
+
+  it('keeps organization chat sessions isolated across authorized organizations', () => {
+    expect(organizationSessionKey('actor', 'organization-a')).toBe('dashboard:actor:organization:organization-a')
+    expect(organizationSessionKey('actor', 'organization-a')).not.toBe(organizationSessionKey('actor', 'organization-b'))
   })
 })

@@ -16,7 +16,10 @@ export type Database = {
     }
     Functions: {
       accept_invitation: { Args: { p_invitation_token: string }; Returns: Json }
-      authorize_chat_context: { Args: { p_matter_id?: string }; Returns: Json }
+      authorize_chat_context: {
+        Args: { p_matter_id?: string; p_organization_id?: string }
+        Returns: Json
+      }
       can_access_document: { Args: { p_document_id: string }; Returns: boolean }
       create_client: {
         Args: {
@@ -28,16 +31,6 @@ export type Database = {
       }
       create_deadline: {
         Args: { p_due_at: string; p_matter_id: string; p_title: string }
-        Returns: string
-      }
-      create_invitation: {
-        Args: {
-          p_email: string
-          p_expires_at: string
-          p_invitation_token: string
-          p_organization_id: string
-          p_role_slug: string
-        }
         Returns: string
       }
       create_matter: {
@@ -72,6 +65,10 @@ export type Database = {
       get_client_workspace: { Args: { p_client_id: string }; Returns: Json }
       get_dashboard_summary: { Args: never; Returns: Json }
       get_deleted_documents: { Args: never; Returns: Json }
+      get_document_download_manifest: {
+        Args: { p_document_id: string }
+        Returns: Json
+      }
       get_document_readiness: { Args: { p_matter_id?: string }; Returns: Json }
       get_matter_workspace: { Args: { p_matter_id: string }; Returns: Json }
       get_open_tasks: { Args: never; Returns: Json }
@@ -81,22 +78,29 @@ export type Database = {
       get_user_consultations: { Args: never; Returns: Json }
       get_user_documents: { Args: never; Returns: Json }
       get_user_matters: { Args: never; Returns: Json }
+      get_user_organizations: { Args: never; Returns: Json }
       get_users_and_access: { Args: never; Returns: Json }
       map_dashboard_session: {
-        Args: { p_client_session_id: string; p_matter_id?: string }
-        Returns: string
-      }
-      record_agent_action: {
         Args: {
-          p_action_type: string
-          p_dashboard_session_id?: string
-          p_idempotency_key?: string
-          p_matter_id: string
-          p_request_metadata?: Json
-          p_result_metadata?: Json
-          p_status: string
+          p_client_session_id: string
+          p_matter_id?: string
+          p_organization_id?: string
         }
         Returns: string
+      }
+      mark_invitation_delivery_failed: {
+        Args: { p_invitation_id: string }
+        Returns: undefined
+      }
+      prepare_invitation: {
+        Args: {
+          p_email: string
+          p_expires_at: string
+          p_invitation_token: string
+          p_organization_id: string
+          p_role_slug: string
+        }
+        Returns: Json
       }
       record_server_agent_action: {
         Args: {
@@ -1367,6 +1371,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "documents_current_version_organization_document_fk"
+            columns: ["current_version_id", "organization_id", "id"]
+            isOneToOne: false
+            referencedRelation: "document_versions"
+            referencedColumns: ["id", "organization_id", "document_id"]
+          },
+          {
             foreignKeyName: "documents_matter_id_fkey"
             columns: ["matter_id"]
             isOneToOne: false
@@ -2165,6 +2176,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "organization_memberships_inviter_organization_fk"
+            columns: ["invited_by_actor_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "organization_memberships"
+            referencedColumns: ["actor_id", "organization_id"]
+          },
+          {
             foreignKeyName: "organization_memberships_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
@@ -2862,6 +2880,10 @@ export type Database = {
       pending_document_object_exists: {
         Args: { p_document_id: string }
         Returns: boolean
+      }
+      pending_document_object_metadata: {
+        Args: { p_document_id: string }
+        Returns: Json
       }
       record_server_agent_action: {
         Args: {

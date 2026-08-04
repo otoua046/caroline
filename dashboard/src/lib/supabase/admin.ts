@@ -14,3 +14,11 @@ export function createAdminClient() {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
   })
 }
+
+/** A standalone publishable-key client for server-triggered existing-user magic links. */
+export function createInvitationOtpClient() {
+  if (!env.supabaseUrl || !env.supabasePublishableKey) return null
+  return createClient<Database>(env.supabaseUrl, env.supabasePublishableKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  })
+}

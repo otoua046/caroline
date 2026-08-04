@@ -28,3 +28,11 @@ export function buildHermesPrompt(context: ChatAuthorization, request: string) {
     `User request: ${request}`,
   ].join('\n')
 }
+
+export function hermesConnectionOutcome(error: unknown) {
+  return error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError') ? 'timeout' : 'connection_error'
+}
+
+export function organizationSessionKey(userId: string, organizationId: string) {
+  return `dashboard:${userId}:organization:${organizationId}`
+}
