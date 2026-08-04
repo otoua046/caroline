@@ -28,6 +28,8 @@ test('empty dashboard pages and navigation work at desktop and mobile sizes', as
     if (path === '/chat') {
       await page.getByRole('button', { name: 'Toggle color theme' }).click()
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(6, 21, 37)')
+      await expect(page.locator('.sidebar')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
       await page.getByLabel('Chat matter').selectOption('33333333-3333-4333-8333-333333333333')
       await page.getByLabel('Chat file context').selectOption('55555555-5555-4555-8555-555555555555')
     }
@@ -37,6 +39,9 @@ test('empty dashboard pages and navigation work at desktop and mobile sizes', as
       await page.getByRole('button', { name: 'Collapse sidebar' }).click()
       await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible()
       await page.getByRole('button', { name: 'Toggle color theme' }).click()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+      await expect(page.locator('.sidebar')).toHaveCSS('background-color', 'rgb(6, 21, 37)')
     }
   }
   await page.goto('/integrations'); await expect(page.getByText('Not configured', { exact: true })).toHaveCount(6)
@@ -49,7 +54,7 @@ test('empty dashboard pages and navigation work at desktop and mobile sizes', as
   await expect(sidebarAccount.getByText('oussama@example.test')).toBeVisible()
   await expect(sidebarAccount.getByRole('link', { name: 'Settings' })).toBeVisible()
   await expect(sidebarAccount.getByRole('button', { name: 'Sign out' })).toBeVisible()
-  await page.setViewportSize({ width: 430, height: 932 }); await page.goto('/matters/11111111-1111-4111-8111-111111111111?tab=Chat'); await expect(page.locator('h1', { hasText: 'Matter workspace' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'Chat with Caroline', exact: true })).toBeVisible(); await expect(page.getByRole('textbox', { name: 'Message Caroline' })).toBeVisible(); await page.screenshot({ path: '../design/screenshots/matter-chat-mobile.png', fullPage: true }); await page.getByRole('button', { name: 'Open navigation' }).click(); await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible()
+  await page.setViewportSize({ width: 430, height: 932 }); await page.goto('/matters/11111111-1111-4111-8111-111111111111?tab=Chat'); await expect(page.locator('h1', { hasText: 'Matter workspace' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'Chat with Caroline', exact: true })).toBeVisible(); await expect(page.getByRole('textbox', { name: 'Message Caroline' })).toBeVisible(); await page.screenshot({ path: '../design/screenshots/matter-chat-mobile.png', fullPage: true }); await page.getByRole('button', { name: 'Toggle color theme' }).click(); await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(6, 21, 37)'); await page.getByRole('button', { name: 'Open navigation' }).click(); await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible(); await expect(page.locator('.sheet')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 })
 
 test('chat and document routes enforce public boundaries', async ({ page, request }) => {
