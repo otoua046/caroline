@@ -1,0 +1,32 @@
+# Supabase verification
+
+Run `supabase db reset --local` then `supabase test db --local supabase/tests`.
+
+The invariant test inventories RLS and force-RLS flags, API security-definer
+exposure, bootstrap ACLs, Storage privacy/policies, and the deliberate absence
+of non-invoker dashboard views. The authorization test exercises cross-org,
+ungranted-staff, internal-note, document-object, unauthorized-chat, and actor
+spoofing denials.
+
+Before applying to project `vownlsxebcyjhfvxetgq`, an operator must add only
+`dashboard_api` (never `legal_ops`) to the Data API exposed-schema setting.
+New-table auto-exposure is disabled by the generated config, and migration SQL
+grants only the exact authenticated privileges required by the RPCs/RLS layer.
+
+After a real authenticated owner exists, a database operator may run, through a
+non-Data-API SQL connection: `select legal_ops.bootstrap_initial_owner('<auth-user-uuid>', 'mandall-immigration');`.
+It is intentionally not executable by anon or authenticated users; there is no
+first-user-wins endpoint. Application Storage requests use the publishable key
+plus a user JWT. Signed URL issuance must first call `dashboard_api.can_access_document`;
+service-role/secret keys are exceptional administration only.
+
+`register_document` returns a pending `{ id, storage_path, bucket }` manifest.
+The client uploads to that exact private path, then calls
+`finalize_document_upload(p_document_id)`, which verifies the object through
+Storage RLS before recording the uploader, received timestamp, and initial
+version. Pending registrations are safe to clean up with a future retention job.
+Invitation creators submit a high-entropy token to `create_invitation`; only its
+SHA-256 hash is persisted. `accept_invitation` derives the user and email from
+the Auth JWT and atomically links the actor/membership. Generate committed
+TypeScript database types only after this migration is applied to the target
+project (or from a faithful local database); no hand-maintained types are used.
