@@ -14,6 +14,6 @@ The source-controlled Supabase foundation force-enables RLS on every `legal_ops`
 
 See [docs/incident-response.md](docs/incident-response.md). Preserve evidence without copying client data or secrets into tickets. Rotate/revoke affected credentials through their authoritative provider, not via repository changes.
 
-## Current blockers
+## Remaining operator responsibilities
 
-Caddy installation requires an interactive sudo operator; `sam` cannot write `/etc/caddy/Caddyfile`, so public HTTPS remains blocked until the staged candidate is installed and reloaded. The runtime zero-tool proof is complete and the dashboard is deployed and healthy. The first real owner still requires manual operator bootstrap after that person's Auth account exists. Provider-managed database backup/PITR and independently tested private Storage recovery remain operator responsibilities.
+The staged Caddy configuration is installed and active; public HTTPS for `dashboard.caroline.itsai.solutions` has passed certificate validation and an HTTP/2 login-route check. The runtime zero-tool proof is complete and the dashboard is deployed and healthy. The first real owner still requires manual operator bootstrap after that person's Auth account exists. Provider-managed database backup/PITR and independently tested private Storage recovery remain operator responsibilities.
