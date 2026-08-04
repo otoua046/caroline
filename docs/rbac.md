@@ -1,5 +1,20 @@
-# RBAC
+# RBAC and data access
 
-Use Supabase Auth identities, RLS, and server-side authorization together. Suggested future roles are administrator, legal professional, legal-operations staff, and read-only reviewer, but no role grants access outside its assigned organization and matters. Enforce organization/matter membership in every table policy and storage policy; never depend only on dashboard filtering.
+Authentication establishes an Auth identity. `legal_ops.actors.auth_user_id` maps that identity to an actor; an active `organization_memberships` row supplies a role; explicit `client_access` or `matter_access` grants supply record scope. RLS force-enforcement applies to every `legal_ops` table, so a dashboard filter or role alone never grants access.
 
-Ordinary dashboard data access uses user-JWT Supabase SSR/RLS and does not use a secret key. `SUPABASE_SECRET_KEY` is the single approved exception: it is server-only, used only by the audited Users & Access invitation route for `auth.admin.inviteUserByEmail`, and never used for ordinary data reads/writes, chat, or browser code. It bypasses RLS, so any broader use requires a separate approved design review. Chat requests use the end user’s authorized context and must not become a route to privileged runtime tools.
+Roles provide capabilities, not blanket data visibility. The seeded Owner / Managing Lawyer role has all seeded permissions. Lawyers, consultation lawyers, backend lawyers, case managers, appointment setters/intake, and administrators receive only their documented functional permissions; `client-reserved` has no current operational access. Administrators manage memberships and record grants but do not gain client/matter access merely by administration. Grants have read/write/manage levels and may expire.
+
+Read/write checks combine organization membership, the relevant role permission, and record scope. A client grant can permit associated records where the policy allows; a matter grant is required for matter-scoped records. Internal notes, work events, audit events, documents, dashboard sessions, and chat context have stricter matter/staff checks. Access managers can create or revoke grants only for active organization members.
+
+The browser uses a publishable Supabase key with the authenticated user's JWT and calls only `dashboard_api` RPCs. The private `legal_ops` schema is not exposed through the Data API. Dashboard RPCs are security invoker and retain table/RLS checks; they do not bypass them. The negative SQL tests cover cross-organization and ungranted-matter denial, internal-note denial, document object denial, unauthorized chat/session denial, and actor-spoofing denial.
+
+## Invitations and server exceptions
+
+Initial owner creation is a controlled database-operator action using `legal_ops.bootstrap_initial_owner`; it is deliberately unavailable to `anon` and `authenticated`. Thereafter, a member with `members.manage` creates a hashed, expiring invitation. The accepted token is matched to the authenticated user's JWT email, then atomically creates/links the actor and membership. There is no browser endpoint that chooses an arbitrary actor identity.
+
+`SUPABASE_SECRET_KEY` is server-only and has exactly two isolated uses:
+
+- `auth.admin.inviteUserByEmail` in the authenticated, rate-limited invitation route, after the ordinary JWT/RLS path has created and authorized the pending invitation.
+- `dashboard_api.record_server_agent_action` in the chat route, after independent user authentication and `authorize_chat_context` validation, to make server-attributed audit records that browser callers cannot forge.
+
+It is prohibited for ordinary dashboard reads/writes, document access, browser code, and any broader data bypass. Any new use requires an explicit security design review.

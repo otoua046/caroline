@@ -8,7 +8,7 @@ Dashboard chat receives untrusted input. It must not expose terminal, file, code
 
 ## Data access
 
-Supabase access must use least privilege: enable RLS on application tables, define policy per authenticated role and matter scope, and keep storage buckets private by default with scoped, time-limited access where needed. Publishable keys may be exposed to browser code; runtime API keys may not. `SUPABASE_SECRET_KEY` is server-only and restricted to the audited `auth.admin.inviteUserByEmail` invitation route; it bypasses RLS and is prohibited for ordinary data access, chat, and browser code. Server routes must authorize every request independently of UI state.
+The source-controlled Supabase foundation force-enables RLS on every `legal_ops` table; `legal_ops` is private and `dashboard_api` RPCs are security invoker. Three document buckets are private and Storage object policies require matching authorized metadata/path access. The migration and SQL tests are not proof of hosted-project deployment: apply and verify them before use. Publishable keys may be exposed to browser code; runtime API keys may not. `SUPABASE_SECRET_KEY` is server-only and restricted to two audited paths: `auth.admin.inviteUserByEmail` after invitation authorization, and the service-only `record_server_agent_action` after independent chat authorization. It bypasses RLS and is prohibited for ordinary data access, document access, and browser code. Server routes must authorize every request independently of UI state.
 
 ## Incident response
 
@@ -16,4 +16,4 @@ See [docs/incident-response.md](docs/incident-response.md). Preserve evidence wi
 
 ## Current blockers
 
-Caddy installation requires an interactive sudo operator; `sam` cannot write `/etc/caddy/Caddyfile`. The runtime API is presently disabled until its server-only key/configuration is applied. No chat capability shape has yet been observed, so the deploy script deliberately fails closed if its parser is not confirmed. Supabase RLS/storage policies depend on the dashboard data model and must be reviewed with implementation.
+Caddy installation requires an interactive sudo operator; `sam` cannot write `/etc/caddy/Caddyfile`. The runtime deployment script can stage the API configuration and fails closed unless authenticated capabilities and toolsets prove exactly the `no_mcp` zero-tool policy; until that production proof is recorded, dashboard chat remains unavailable. The Supabase migration, seed, and local SQL authorization tests are implemented in source, but applying them to the hosted project, exposing only `dashboard_api`, bootstrapping a real owner, and running authenticated production verification remain supervised operator work.

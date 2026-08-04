@@ -1,8 +1,8 @@
 # Backup and restore
 
-Run `deploy/scripts/backup-caroline.sh --dry-run` first, then run it as `sam` on the VPS. It creates mode-0700 backup storage and mode-0600 streamed `/opt/data` and deployment-config archives without emitting contents. `RETENTION_DAYS` controls retention.
+Run `deploy/scripts/backup-caroline.sh --dry-run` first, then run it as `sam` on the VPS. It refuses to create any archive unless the existing `/home/sam/caroline/docker-compose.yml` is present. It creates mode-0700 backup storage, a mode-0600 streamed `/opt/data` archive, a mode-0600 non-secret configuration archive, and a mode-0600 configuration manifest without emitting contents. The manifest always includes the required runtime compose file and includes dashboard compose files only when they already exist, so a first dashboard deployment can be backed up safely. It never archives either server-only `.env` file. `RETENTION_DAYS` controls retention for all three artifacts.
 
-Run an isolated proof with `restore-test-caroline.sh --archive /home/sam/caroline-dashboard/backups/caroline-data-<timestamp>.tar.gz`. It creates a uniquely named temporary volume, restores using the existing Hermes image, compares safe-file hashes/inventory, and removes only that generated volume. It never restores over `/home/sam/caroline-data`.
+Run an isolated proof with `restore-test-caroline.sh --archive /home/sam/caroline-dashboard/backups/caroline-data-<timestamp>.tar.gz`. It creates a uniquely named temporary volume, restores using the existing Hermes image, checks archive readability, verifies hashes for any present `SOUL.md`, `auth.json`, and `config.yaml`, inventories restored regular files, and removes only that generated volume. Every extraction, hash, and inventory container invocation overrides the Hermes image entrypoint with `/bin/sh`; the image cannot boot its normal process or mutate restored data during the proof. It never restores over `/home/sam/caroline-data`.
 
 Supabase recovery is forward migrations plus confirmation of hosted backups/PITR. `supabase db reset` proves schema restoration locally; it is not evidence of a production-data backup.
 

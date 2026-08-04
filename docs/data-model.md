@@ -1,5 +1,34 @@
 # Data model
 
-The initial Supabase foundation has no users or application data. Model future legal-operations records with explicit tenant/organization, matter, task, document metadata, source/provenance, status, owner, due-date, and audit fields. Store document blobs separately from metadata; metadata should reference controlled storage paths rather than embed sensitive content.
+The source-controlled foundation is `supabase/migrations/20260803231254_legal_ops_foundation.sql`. It keeps operational tables in the private `legal_ops` schema and exposes authenticated dashboard operations only through narrow, security-invoker RPCs in `dashboard_api`. An operator must add only `dashboard_api` to the project's exposed Data API schemas after reviewing and applying the migration; `legal_ops` must never be exposed. This is implemented source state, not evidence that the hosted project has already been migrated.
 
-Every mutable record needs created/updated timestamps and actor attribution. Status fields are operational, not legal determinations. Jurisdictional/legal requirements are out of scope until a lawyer-approved specification exists.
+Every operational record is UUID-keyed and carries organization ownership, timestamps, actor attribution where applicable, constraints, foreign keys, and soft deletion where appropriate. The model covers organizations, actors, roles, permissions, memberships, client and matter grants; clients, contacts, matter types, matters, parties and status history; consultations, tasks/dependencies, deadlines, notes and work events; document metadata, immutable versions, links, requirements and checklists; dashboard sessions, agent actions, tool runs, audit events and automation runs; plus invitation and future-integration contract records.
+
+`integration_connections`, `external_identifiers`, `integration_health_events`, `sync_runs`, `webhook_events`, and `sync_cursors` are provider-neutral contract records only. `webhook_events` stores delivery/processing metadata and idempotency identifiers, while `sync_cursors` stores adapter/direction cursor state. They deliberately exclude credentials and unbounded provider payloads, and do not connect, ingest, poll, or synchronize any external service.
+
+The authenticated RPC surface returns dashboard summary/list/workspace data and provides the authorized mutation paths: client/matter/task/deadline creation and updates, document registration/finalization/deletion/restoration, membership and access-grant changes, invitation creation/acceptance, dashboard session mapping, chat-context authorization, and audit timeline/activity queries. RPCs are `security invoker`; their underlying table access still passes RLS. There are no dashboard API security-definer functions or permissive views.
+
+## Reference seed and bootstrap
+
+`supabase/seeds/001_reference_data.sql` seeds only Mandall Immigration, five generic matter types, these roles, and permission mappings:
+
+- Owner / Managing Lawyer
+- Lawyer
+- Consultation Lawyer
+- Backend Lawyer
+- Case Manager
+- Appointment Setter / Intake
+- Administrator
+- Client reserved (future use)
+
+The owner role receives every seeded permission. Other roles are capability-limited; none receives client or matter visibility from a role alone. The seed intentionally creates no auth users, staff, clients, matters, consultations, documents, credentials, activity, or invented deadlines.
+
+After a real Auth user exists, a database operator—not a browser user—may bootstrap the first owner with `legal_ops.bootstrap_initial_owner`. It is not granted to `anon` or `authenticated`, preventing a first-user-wins path. Subsequent staff onboarding uses a membership-manager-created invitation: only a SHA-256 token hash is stored, while acceptance derives the account and email from the Auth JWT and atomically links actor and membership.
+
+## Documents, audit, and test coverage
+
+All three Storage buckets (`matter-documents`, `generated-work-product`, and `temporary-uploads`) are private. Storage RLS separates read from mutation: `document_object_authorized` allows reads only for an uploaded, nondeleted document whose exact registered path matches and whose matter is accessible; `document_object_pending_write_authorized` allows insert/update/delete only for the exact pending path and a matter writer. Consequently, a pending object is unreadable even to an authorized matter reader, and a read-only grant cannot mutate it. Finalization proves the matching pending object exists through the private policy before recording receipt and the initial version. The checked-in authorization tests explicitly cover pending-read denial, reader mutation denial, authorized writer finalization, uploaded-object access, and soft-delete/restore read behavior. Downloads first authorize document access and create a short-lived signed URL.
+
+Mutation triggers produce audit events with authenticated actor attribution. Browser users cannot write agent actions or call the server action writer. The only server-side action writer is the service-role-granted `dashboard_api.record_server_agent_action`, used by the chat route after it has independently validated the user and authorized context.
+
+Run `supabase db reset --local` followed by `supabase test db --local supabase/tests`. The checked-in plans contain 82 local assertions (8 security invariants and 74 authorization tests); this documents the local test suite's scope, not a hosted-production result. They assert force-RLS coverage, private buckets, no API security-definer functions, and denials for cross-organization access, ungranted staff, internal notes, document objects, unauthorized chat/session mapping, actor spoofing, and browser calls to server-only audit writing.
